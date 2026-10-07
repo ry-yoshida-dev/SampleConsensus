@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import override
+
+import numpy as np
+from array_sampling.batch import BatchIndexSampler
+
+from ...type_alias import IndexArray
+from ..sample_stream import SampleStream
+from ..sampler import Sampler
+from ..streams.prosac import ProsacStream
+
+
+@dataclass(frozen=True, eq=False)
+class ProsacSampler(Sampler):
+    """
+    Progressive sample consensus (Chum and Matas, 2005).
+
+    Samples are drawn from the best-ranked rows first, so when a ranking that correlates
+    with correctness is available, an all-inlier sample is usually found within a
+    handful of iterations. With a ranking that carries no information it degrades gracefully to
+    RANSAC.
+
+    The data need not be sorted beforehand: pass the ranking as ``ordering`` and the
+    inlier mask comes back aligned with the rows as given.
+
+    Attributes
+    ----------
+    ordering : IndexArray | None
+        Permutation of the row indices from best to worst, for instance
+        ``np.argsort(distances)``. ``None`` means the rows are already sorted best
+        first.
+    growth_horizon : int
+        Number of samples over which the sampling pool grows from the minimal sample to
+        all rows. Smaller values trust the ranking less.
+    chance_consistency : float
+        Probability that a row is consistent with a wrong model, used by the
+        non-randomness condition for termination. It grows with the inlier threshold
+        relative to the extent of the data.
+    significance : float
+        Largest acceptable probability that the support of a pool of top-ranked rows
+        arose by chance.
+    """
+
+    ordering: IndexArray | None = None
+    growth_horizon: int = 200_000
+    chance_consistency: float = 0.05
+    significance: float = 0.05
+
+    def __post_init__(self) -> None:
+        if self.growth_horizon < 1:
+            raise ValueError(f"growth_horizon must be at least 1, got {self.growth_horizon}")
+        for name, probability in (
+            ("chance_consistency", self.chance_consistency),
+            ("significance", self.significance),
+        ):
+            if not 0.0 < probability < 0.5:
+                raise ValueError(f"{name} must lie strictly between 0 and 0.5, got {probability}")
+        if self.ordering is not None:
+            ordering = np.ascontiguousarray(self.ordering, dtype=np.intp).reshape(-1)
+            object.__setattr__(self, "ordering", ordering)
+
+    @override
+    def start(
+        self,
+        population: int,
+        sample_size: int,
+        generator: np.random.Generator,
+    ) -> SampleStream:
+        """
+        Begin progressive sampling.
+
+        Parameters
+        ----------
+        population : int
+            Number of data rows.
+        sample_size : int
+            Number of rows per sample.
+        generator : np.random.Generator
+            Source of randomness.
+
+        Returns
+        -------
+        SampleStream
+            Stream of progressive samples.
+
+        Raises
+        ------
+        ValueError
+            If the population is smaller than the sample, or ``ordering`` is not a
+            permutation of ``range(population)``.
+        """
+        if population < sample_size:
+            raise ValueError(f"cannot draw samples of {sample_size} from {population} data rows")
+        return ProsacStream(
+            ordering=self._resolved_ordering(population),
+            sample_size=sample_size,
+            growth_horizon=self.growth_horizon,
+            index_sampler=BatchIndexSampler(generator),
+            chance_consistency=self.chance_consistency,
+            significance=self.significance,
+        )
+
+    def _resolved_ordering(self, population: int) -> IndexArray:
+        """
+        Ranking to sample by, checked against the population.
+
+        Parameters
+        ----------
+        population : int
+            Number of data rows.
+
+        Returns
+        -------
+        IndexArray
+            Permutation of ``range(population)``.
+
+        Raises
+        ------
+        ValueError
+            If ``ordering`` is not a permutation of ``range(population)``.
+        """
+        if self.ordering is None:
+            return np.arange(population, dtype=np.intp)
+        if self.ordering.shape[0] != population or not np.array_equal(
+            np.sort(self.ordering), np.arange(population)
+        ):
+            raise ValueError(
+                f"ordering must be a permutation of range({population}), got "
+                + f"{self.ordering.shape[0]} entries"
+            )
+        return self.ordering

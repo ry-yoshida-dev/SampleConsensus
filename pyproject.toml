@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sample-consensus"
+version = "0.1.0"
+authors = [
+  { name = "Ryuto Yoshida" },
+]
+description = "Composable, NumPy-only robust model fitting: RANSAC, MSAC, LMedS and MAGSAC++."
+readme = "README.md"
+requires-python = ">=3.12"
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = [
+  "numpy>=1.24",
+  "array-sampling[numpy] @ git+https://github.com/ry-yoshida-dev/RandomSample.git",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0",
+  "mypy>=1.12",
+  "ruff>=0.5",
+  "basedpyright>=1.20",
+]
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/SampleConsensus"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/SampleConsensus/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sample_consensus = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["sample_consensus"]
+mypy_path = "src"
+
+
+[tool.basedpyright]
+include = ["src"]
+pythonVersion = "3.12"
+typeCheckingMode = "recommended"
+reportAny = false
+reportExplicitAny = true

@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import override
+
+from .evaluator_config import EvaluatorConfig
+from .lmeds_evaluator import LmedsEvaluator
+from .model_evaluator import ModelEvaluator
+
+
+@dataclass(frozen=True)
+class LmedsEvaluatorConfig(EvaluatorConfig):
+    """
+    Least median of squares (Rousseeuw, 1984).
+
+    Needs no threshold: the noise scale is estimated from the median residual of the
+    winning model. The price is a breakdown point of one half — with more than 50 %
+    outliers the median residual is an outlier's, and the fit goes wherever they agree.
+    """
+
+    @override
+    def bind(self, sample_size: int, data_dimension: int) -> ModelEvaluator:
+        """
+        Build the evaluator for a solver.
+
+        Parameters
+        ----------
+        sample_size : int
+            Number of rows in a minimal sample.
+        data_dimension : int
+            Number of columns in one data row. Unused.
+
+        Returns
+        -------
+        ModelEvaluator
+            Least-median evaluator.
+        """
+        return LmedsEvaluator(sample_size=sample_size)

@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import override
+
+from .evaluator_config import EvaluatorConfig
+from .model_evaluator import ModelEvaluator
+from .ransac_evaluator import RansacEvaluator
+from .threshold import Threshold
+
+
+@dataclass(frozen=True)
+class RansacEvaluatorConfig(EvaluatorConfig):
+    """
+    Classic RANSAC: rank models by their number of inliers.
+
+    Every inlier counts the same however well it fits, so two models with equal
+    support are indistinguishable. :class:`MsacEvaluatorConfig` breaks that tie at no extra cost
+    and is usually the better default among the threshold-based rules.
+
+    Attributes
+    ----------
+    threshold : float
+        Largest residual an inlier may have, in the data's units.
+    """
+
+    threshold: float
+
+    def __post_init__(self) -> None:
+        Threshold.validate(self.threshold)
+
+    @override
+    def bind(self, sample_size: int, data_dimension: int) -> ModelEvaluator:
+        """
+        Build the evaluator for a solver.
+
+        Parameters
+        ----------
+        sample_size : int
+            Number of rows in a minimal sample. Unused.
+        data_dimension : int
+            Number of columns in one data row. Unused.
+
+        Returns
+        -------
+        ModelEvaluator
+            Inlier-counting evaluator.
+        """
+        return RansacEvaluator(threshold=self.threshold)
