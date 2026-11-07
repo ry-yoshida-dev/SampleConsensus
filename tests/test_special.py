@@ -49,14 +49,14 @@ def test_shape_is_preserved() -> None:
 @pytest.mark.parametrize("order", [0.0, -1.0, float("nan"), float("inf")])
 def test_invalid_order_is_rejected(order: float) -> None:
     with pytest.raises(ValueError, match="order"):
-        IncompleteGamma.upper(order, ARGUMENTS)
+        _ = IncompleteGamma.upper(order, ARGUMENTS)
 
 
 def test_negative_or_nan_arguments_are_rejected() -> None:
     with pytest.raises(ValueError, match="non-negative"):
-        IncompleteGamma.lower(1.0, np.array([1.0, -0.5]))
+        _ = IncompleteGamma.lower(1.0, np.array([1.0, -0.5]))
     with pytest.raises(ValueError, match="non-negative"):
-        IncompleteGamma.upper(1.0, np.array([np.nan]))
+        _ = IncompleteGamma.upper(1.0, np.array([np.nan]))
 
 
 def test_chi_quantile_with_two_degrees_has_a_closed_form() -> None:
@@ -85,8 +85,8 @@ def test_magsac_reference_constant_is_reproduced() -> None:
 
 def test_chi_distribution_validation() -> None:
     with pytest.raises(ValueError, match="degrees_of_freedom"):
-        ChiDistribution(0)
+        _ = ChiDistribution(0)
     with pytest.raises(ValueError, match="probability"):
-        ChiDistribution(2).quantile(1.0)
+        _ = ChiDistribution(2).quantile(1.0)
     with pytest.raises(ValueError, match="non-negative"):
-        ChiDistribution(2).cdf(-1.0)
+        _ = ChiDistribution(2).cdf(-1.0)

@@ -2,14 +2,11 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from line_residual_calculator import LineResidualCalculator
-from line_scene import LineScene
-from line_solver import LineSolver
-from solutionless_line_solver import SolutionlessLineSolver
 
 import sample_consensus.runner as runner_module
 from sample_consensus import (
     EvaluatorConfig,
+    Float64Array,
     LmedsEvaluatorConfig,
     MagsacEvaluatorConfig,
     MsacEvaluatorConfig,
@@ -19,6 +16,10 @@ from sample_consensus import (
     SACRunner,
     TerminationCriterion,
 )
+from tests.line_residual_calculator import LineResidualCalculator
+from tests.line_scene import LineScene
+from tests.line_solver import LineSolver
+from tests.solutionless_line_solver import SolutionlessLineSolver
 
 CONFIGS: list[EvaluatorConfig] = [
     RansacEvaluatorConfig(threshold=1.5),
@@ -95,8 +96,9 @@ def test_iterations_never_exceed_the_cap(cluttered_line_scene: LineScene) -> Non
 def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
     cluttered_line_scene: LineScene,
 ) -> None:
-    quality = np.where(cluttered_line_scene.is_inlier, 0.0, 1.0) + np.random.default_rng(0).random(
-        cluttered_line_scene.is_inlier.shape[0]
+    is_outlier = np.logical_not(cluttered_line_scene.is_inlier)
+    quality: Float64Array = is_outlier.astype(np.float64) + np.random.default_rng(0).random(
+        is_outlier.size
     )
     ordering = np.argsort(quality).astype(np.intp)
     uniform = SACRunner(
@@ -186,7 +188,7 @@ def test_result_is_aligned_with_the_input(line_scene: LineScene) -> None:
 
 def test_too_few_rows_is_a_value_error() -> None:
     with pytest.raises(ValueError, match="at least 2 rows"):
-        SACRunner(
+        _ = SACRunner(
             solver=LineSolver(),
             residual_calculator=LineResidualCalculator(),
             evaluator_config=MsacEvaluatorConfig(threshold=1.0),
@@ -201,7 +203,7 @@ def test_all_degenerate_samples_is_a_runtime_error() -> None:
         termination=TerminationCriterion(max_iterations=200),
     )
     with pytest.raises(RuntimeError, match="no model"):
-        runner.run(np.ones((50, 2)))
+        _ = runner.run(np.ones((50, 2)))
 
 
 def test_samples_without_solutions_is_a_runtime_error(line_scene: LineScene) -> None:
@@ -212,23 +214,23 @@ def test_samples_without_solutions_is_a_runtime_error(line_scene: LineScene) -> 
         termination=TerminationCriterion(max_iterations=200),
     )
     with pytest.raises(RuntimeError, match="no model"):
-        runner.run(line_scene.points)
+        _ = runner.run(line_scene.points)
 
 
 def test_parameter_validation() -> None:
     with pytest.raises(ValueError, match="batch_size"):
-        SACRunner(
+        _ = SACRunner(
             solver=LineSolver(),
             residual_calculator=LineResidualCalculator(),
             evaluator_config=MsacEvaluatorConfig(threshold=1.0),
             batch_size=0,
         )
     with pytest.raises(ValueError, match="confidence"):
-        TerminationCriterion(confidence=1.0)
+        _ = TerminationCriterion(confidence=1.0)
     with pytest.raises(ValueError, match="max_iterations"):
-        TerminationCriterion(max_iterations=0)
+        _ = TerminationCriterion(max_iterations=0)
     with pytest.raises(ValueError, match="local_iterations"):
-        RefinementParameters(local_iterations=-1)
+        _ = RefinementParameters(local_iterations=-1)
 
 
 def test_required_iterations_follow_the_standard_bound() -> None:

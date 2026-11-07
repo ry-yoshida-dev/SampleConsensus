@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import pytest
-from line_scene import LineScene
+
+from tests.line_scene import LineScene
 
 
 @pytest.fixture(scope="session")

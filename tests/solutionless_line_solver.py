@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from typing import override
 
 import numpy as np
-from line_solver import LineSolver
 
 from sample_consensus import Float64Array
+from tests.line_solver import LineSolver
 
 
 @dataclass(frozen=True)

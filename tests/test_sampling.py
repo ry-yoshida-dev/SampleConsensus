@@ -19,9 +19,9 @@ def test_uniform_sampler_is_reproducible_and_covers_every_row() -> None:
 def test_samplers_reject_a_population_smaller_than_the_sample() -> None:
     generator = np.random.default_rng(0)
     with pytest.raises(ValueError, match="cannot draw"):
-        UniformSampler().start(3, 4, generator)
+        _ = UniformSampler().start(3, 4, generator)
     with pytest.raises(ValueError, match="cannot draw"):
-        ProsacSampler().start(3, 4, generator)
+        _ = ProsacSampler().start(3, 4, generator)
 
 
 def test_prosac_starts_with_the_best_rows_and_always_includes_the_newest() -> None:
@@ -46,7 +46,7 @@ def test_prosac_maps_positions_through_the_ordering() -> None:
 def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
     stream = ProsacSampler(growth_horizon=50).start(30, 2, np.random.default_rng(7))
     assert isinstance(stream, ProsacStream)
-    stream.sample(int(stream.stage_boundaries[-1]))
+    _ = stream.sample(int(stream.stage_boundaries[-1]))
     late = stream.sample(4000)
     assert np.unique(late).shape[0] == 30
     assert bool(np.all(np.diff(late, axis=1) != 0))
@@ -55,11 +55,11 @@ def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
 def test_prosac_rejects_an_ordering_that_is_not_a_permutation() -> None:
     generator = np.random.default_rng(0)
     with pytest.raises(ValueError, match="permutation"):
-        ProsacSampler(ordering=np.array([0, 1, 1, 2], dtype=np.intp)).start(4, 2, generator)
+        _ = ProsacSampler(ordering=np.array([0, 1, 1, 2], dtype=np.intp)).start(4, 2, generator)
     with pytest.raises(ValueError, match="permutation"):
-        ProsacSampler(ordering=np.arange(5, dtype=np.intp)).start(4, 2, generator)
+        _ = ProsacSampler(ordering=np.arange(5, dtype=np.intp)).start(4, 2, generator)
     with pytest.raises(ValueError, match="growth_horizon"):
-        ProsacSampler(growth_horizon=0)
+        _ = ProsacSampler(growth_horizon=0)
 
 
 def test_binomial_critical_counts_match_the_definition() -> None:
@@ -78,7 +78,8 @@ def test_binomial_critical_counts_match_the_definition() -> None:
 def test_binomial_normal_approximation_is_within_one_count() -> None:
     trials = np.arange(513, 1500, dtype=np.intp)
     approximate = BinomialTail.critical_counts(trials, 0.05, 0.05)
-    exact = BinomialTail._exact_table(1499, 0.05, 0.05)[513:]
+    # The exact table is private, but it is the reference the approximation must match.
+    exact = BinomialTail._exact_table(1499, 0.05, 0.05)[513:]  # pyright: ignore[reportPrivateUsage]
     assert float(np.max(np.abs(approximate - exact))) <= 1.0
 
 
@@ -107,6 +108,6 @@ def test_prosac_termination_ignores_support_that_could_be_chance() -> None:
 
 def test_prosac_probabilities_are_validated() -> None:
     with pytest.raises(ValueError, match="chance_consistency"):
-        ProsacSampler(chance_consistency=0.0)
+        _ = ProsacSampler(chance_consistency=0.0)
     with pytest.raises(ValueError, match="significance"):
-        ProsacSampler(significance=0.7)
+        _ = ProsacSampler(significance=0.7)

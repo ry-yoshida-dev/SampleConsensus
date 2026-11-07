@@ -105,13 +105,13 @@ def test_magsac_classifies_by_threshold_but_weighs_up_to_the_maximum() -> None:
 def test_thresholds_are_validated(threshold: float) -> None:
     for config_type in (RansacEvaluatorConfig, MsacEvaluatorConfig, MagsacEvaluatorConfig):
         with pytest.raises(ValueError, match="threshold"):
-            config_type(threshold=threshold)
+            _ = config_type(threshold=threshold)
 
 
 def test_magsac_validation() -> None:
     with pytest.raises(ValueError, match="marginalization_factor"):
-        MagsacEvaluatorConfig(threshold=1.0, marginalization_factor=0.5)
+        _ = MagsacEvaluatorConfig(threshold=1.0, marginalization_factor=0.5)
     with pytest.raises(ValueError, match="degrees of freedom"):
-        MagsacEvaluatorConfig(threshold=1.0).bind(2, 1)
+        _ = MagsacEvaluatorConfig(threshold=1.0).bind(2, 1)
     with pytest.raises(ValueError, match="below threshold"):
-        MagsacEvaluator(threshold=2.0, maximum_threshold=1.0, degrees_of_freedom=4)
+        _ = MagsacEvaluator(threshold=2.0, maximum_threshold=1.0, degrees_of_freedom=4)
