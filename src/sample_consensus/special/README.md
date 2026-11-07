@@ -2,14 +2,7 @@
 
 ## Overview
 
-The special functions MAGSAC++ needs and NumPy does not provide, implemented without
-SciPy.
-
-`IncompleteGamma` evaluates the lower and upper incomplete gamma functions for any
-positive order, vectorised over the argument: the power series where `x < a + 1`, the
-Legendre continued fraction by the modified Lentz method elsewhere, each converging to
-machine precision in its region. `ChiDistribution` builds on it for the cumulative
-distribution of a chi variable and its quantile, found by bisection.
+The special functions MAGSAC++ needs and NumPy does not provide, implemented without SciPy.
 
 ## Components
 

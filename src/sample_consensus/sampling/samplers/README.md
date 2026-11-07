@@ -3,7 +3,7 @@
 ## Overview
 
 Concrete `Sampler` implementations. Each one holds configuration only and starts the
-matching stream from [`../streams/`](../streams/).
+matching stream from [`../streams/`](../streams/README.md).
 
 ## Components
 

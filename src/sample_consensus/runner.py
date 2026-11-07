@@ -41,6 +41,9 @@ class SACRunner[DataT, ModelT]:
     samples than the bound strictly requires, in exchange for not paying Python's call
     overhead once per sample.
 
+    A runner is immutable and holds no per-run state, so one instance can be reused
+    across calls and threads.
+
     Attributes
     ----------
     solver : Solver[DataT, ModelT]
