@@ -65,3 +65,6 @@ pythonVersion = "3.12"
 typeCheckingMode = "recommended"
 reportAny = false
 reportExplicitAny = true
+
+[tool.uv]
+exclude-newer = "7 days"
