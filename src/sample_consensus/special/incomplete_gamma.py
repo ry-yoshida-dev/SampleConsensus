@@ -3,8 +3,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-
-from ..type_alias import BoolArray, Float64Array
+from array_type import BoolArray, Float64Array
 
 RELATIVE_TOLERANCE = 1e-15
 SMALLEST_DENOMINATOR = 1e-300

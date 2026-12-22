@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from ..type_alias import BoolArray, Float64Array
+from array_type import BoolArray, Float64Array
 
 
 class ModelEvaluator(ABC):

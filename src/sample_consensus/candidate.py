@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .type_alias import Float64Array
+from array_type import Float64Array
 
 
 @dataclass(frozen=True, eq=False)

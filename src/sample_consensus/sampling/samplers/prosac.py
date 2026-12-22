@@ -5,8 +5,8 @@ from typing import override
 
 import numpy as np
 from array_sampling.batch import BatchIndexSampler
+from array_type import IndexArray
 
-from ...type_alias import IndexArray
 from ..sample_stream import SampleStream
 from ..sampler import Sampler
 from ..streams.prosac import ProsacStream

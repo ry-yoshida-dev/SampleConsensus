@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from typing import override
 
 import numpy as np
-
-from .type_alias import BoolArray, Float64Array, IndexArray
+from array_type import BoolArray, Float64Array, IndexArray
 
 
 @dataclass(frozen=True, eq=False)

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from array_type import BoolArray, IndexArray
+
 from ..termination import TerminationCriterion
-from ..type_alias import BoolArray, IndexArray
 
 
 class SampleStream(ABC):

@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from typing import override
 
 import numpy as np
+from array_type import BoolArray, Float64Array
 
 from ..special import ChiDistribution, IncompleteGamma
-from ..type_alias import BoolArray, Float64Array
 from .model_evaluator import ModelEvaluator
 
 NOISE_QUANTILE = 0.99

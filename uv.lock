@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-10-31T12:58:02.035284Z"
+exclude-newer = "2026-12-15T02:36:27.744218Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -17,6 +17,14 @@ source = { git = "https://github.com/ry-yoshida-dev/RandomSample.git#c7fa18c5ea6
 
 [package.optional-dependencies]
 numpy = [
+    { name = "numpy" },
+]
+
+[[package]]
+name = "array-type"
+version = "0.1.0"
+source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4#9000dfb88da405c2bff976895afdfff6a76096b4" }
+dependencies = [
     { name = "numpy" },
 ]
 
@@ -450,6 +458,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-sampling", extra = ["numpy"] },
+    { name = "array-type" },
     { name = "numpy" },
 ]
 
@@ -464,6 +473,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "array-sampling", extras = ["numpy"], git = "https://github.com/ry-yoshida-dev/RandomSample.git" },
+    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
     { name = "basedpyright", marker = "extra == 'dev'", specifier = ">=1.20" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.12" },
     { name = "numpy", specifier = ">=1.24" },

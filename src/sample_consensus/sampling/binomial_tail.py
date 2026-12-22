@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import numpy as np
+from array_type import Float64Array, IndexArray
 
 from ..special import ChiDistribution
-from ..type_alias import Float64Array, IndexArray
 
 EXACT_TRIAL_LIMIT = 512
 

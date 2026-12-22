@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from .type_alias import Float64Array
+from array_type import Float64Array
 
 
 class ResidualCalculator(ABC):

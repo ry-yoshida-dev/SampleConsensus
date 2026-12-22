@@ -5,9 +5,9 @@ from typing import override
 
 import numpy as np
 from array_sampling.batch import BatchIndexSampler
+from array_type import BoolArray, IndexArray
 
 from ...termination import TerminationCriterion
-from ...type_alias import BoolArray, IndexArray
 from ..sample_stream import SampleStream
 
 

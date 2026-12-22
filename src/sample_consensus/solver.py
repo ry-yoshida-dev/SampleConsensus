@@ -3,8 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 import numpy as np
-
-from .type_alias import BoolArray, Float64Array
+from array_type import BoolArray, Float64Array
 
 
 class Solver[DataT, ModelT](ABC):

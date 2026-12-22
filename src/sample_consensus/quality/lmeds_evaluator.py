@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from typing import override
 
 import numpy as np
+from array_type import BoolArray, Float64Array
 
-from ..type_alias import BoolArray, Float64Array
 from .model_evaluator import ModelEvaluator
 
 GAUSSIAN_MAD_SCALE = 1.4826

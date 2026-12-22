@@ -15,7 +15,6 @@ The estimation loop and the small value types around it: `SACRunner`, its `Conse
 | [`termination.py`](./termination.py) | `TerminationCriterion`, the confidence target and iteration cap |
 | [`refinement.py`](./refinement.py) | `RefinementParameters`, local optimisation and final re-fit budgets |
 | [`candidate.py`](./candidate.py) | `Candidate`, one evaluated hypothesis inside the loop |
-| [`type_alias.py`](./type_alias.py) | Precisely typed array aliases used throughout the package |
 | [`quality/`](./quality/README.md) | RANSAC, MSAC, LMedS and MAGSAC++ model evaluators |
 | [`sampling/`](./sampling/README.md) | Uniform and PROSAC sampling, and the termination bounds they imply |
 | [`special/`](./special/README.md) | Incomplete gamma functions and the chi distribution |

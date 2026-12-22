@@ -1,3 +1,5 @@
+from array_type import BoolArray, Float64Array, IndexArray
+
 from .quality import (
     EvaluatorConfig,
     LmedsEvaluator,
@@ -18,7 +20,6 @@ from .sampling import ProsacSampler, Sampler, SampleStream, UniformSampler
 from .solver import Solver
 from .special import ChiDistribution, IncompleteGamma
 from .termination import TerminationCriterion
-from .type_alias import BoolArray, Float64Array, IndexArray
 
 __all__ = [
     "BoolArray",

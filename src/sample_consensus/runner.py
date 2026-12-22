@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
+from array_type import Float64Array
 
 from .candidate import Candidate
 from .quality import EvaluatorConfig, ModelEvaluator
@@ -13,7 +14,6 @@ from .result import ConsensusResult
 from .sampling import Sampler, UniformSampler
 from .solver import Solver
 from .termination import TerminationCriterion
-from .type_alias import Float64Array
 
 RESIDUAL_BUDGET = 1 << 22
 
