@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-15T02:36:27.744218Z"
+exclude-newer = "2026-12-15T02:41:14.650844Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -476,7 +476,7 @@ requires-dist = [
     { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
     { name = "basedpyright", marker = "extra == 'dev'", specifier = ">=1.20" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.12" },
-    { name = "numpy", specifier = ">=1.24" },
+    { name = "numpy", specifier = ">=2.2" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
 ]
