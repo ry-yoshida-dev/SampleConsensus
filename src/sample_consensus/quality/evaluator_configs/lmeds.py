@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from .evaluator_config import EvaluatorConfig
-from .lmeds_evaluator import LmedsEvaluator
-from .model_evaluator import ModelEvaluator
+from ..evaluator_config import EvaluatorConfig
+from ..lmeds_evaluator import LmedsEvaluator
+from ..model_evaluator import ModelEvaluator
 
 
 @dataclass(frozen=True)

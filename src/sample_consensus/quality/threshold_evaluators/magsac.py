@@ -7,9 +7,9 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 
-from ..special import ChiDistribution, IncompleteGamma, UniformGridFunction
-from ..special.incomplete_gamma import EULER_GAMMA
-from .threshold_evaluator import ThresholdEvaluator
+from ...special import ChiDistribution, IncompleteGamma, UniformGridFunction
+from ...special.incomplete_gamma import EULER_GAMMA
+from ..threshold_evaluator import ThresholdEvaluator
 
 NOISE_QUANTILE = 0.99
 TABLE_SIZE = 4097

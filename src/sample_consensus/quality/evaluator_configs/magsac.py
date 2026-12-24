@@ -4,10 +4,10 @@ import math
 from dataclasses import dataclass
 from typing import override
 
-from .evaluator_config import EvaluatorConfig
-from .magsac_evaluator import MagsacEvaluator
-from .model_evaluator import ModelEvaluator
-from .threshold import Threshold
+from ..evaluator_config import EvaluatorConfig
+from ..model_evaluator import ModelEvaluator
+from ..threshold import Threshold
+from ..threshold_evaluators.magsac import MagsacEvaluator
 
 DEFAULT_MARGINALIZATION_FACTOR = 3.0
 

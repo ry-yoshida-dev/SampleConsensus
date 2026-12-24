@@ -3,20 +3,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from .evaluator_config import EvaluatorConfig
-from .model_evaluator import ModelEvaluator
-from .ransac_evaluator import RansacEvaluator
-from .threshold import Threshold
+from ..evaluator_config import EvaluatorConfig
+from ..model_evaluator import ModelEvaluator
+from ..threshold import Threshold
+from ..threshold_evaluators.msac import MsacEvaluator
 
 
 @dataclass(frozen=True)
-class RansacEvaluatorConfig(EvaluatorConfig):
+class MsacEvaluatorConfig(EvaluatorConfig):
     """
-    Classic RANSAC: rank models by their number of inliers.
+    M-estimator sample consensus (Torr and Zisserman, 2000).
 
-    Every inlier counts the same however well it fits, so two models with equal
-    support are indistinguishable. :class:`MsacEvaluatorConfig` breaks that tie at no extra cost
-    and is usually the better default among the threshold-based rules.
+    Inliers cost their squared residual and outliers a constant, so among models with
+    the same support the tighter fit wins. The loss is divided by ``t^2``, which
+    makes it read as an effective outlier count, comparable with RANSAC's.
 
     Attributes
     ----------
@@ -44,6 +44,6 @@ class RansacEvaluatorConfig(EvaluatorConfig):
         Returns
         -------
         ModelEvaluator
-            Inlier-counting evaluator.
+            Truncated-quadratic evaluator.
         """
-        return RansacEvaluator(threshold=self.threshold)
+        return MsacEvaluator(threshold=self.threshold)

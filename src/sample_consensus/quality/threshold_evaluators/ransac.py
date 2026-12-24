@@ -6,7 +6,7 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 
-from .threshold_evaluator import ThresholdEvaluator
+from ..threshold_evaluator import ThresholdEvaluator
 
 
 @dataclass(frozen=True)
