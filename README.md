@@ -2,7 +2,7 @@
 
 ## Overview
 
-SampleConsensus is the robust-estimation loop of sample consensus in pure NumPy, independent of any model. A model library supplies a `Solver` (how its data is laid out as rows, a minimal solver and a weighted solver) and a `ResidualCalculator` (how far a row lies from a model); SampleConsensus supplies batched hypothesis generation, ranking, termination and refinement around them.
+SampleConsensus is the robust-estimation loop of sample consensus in pure NumPy, independent of any model. A model library supplies a `Solver` (how its data is laid out as rows, a minimal solver and a weighted solver) and a `ResidualCalculator` (how far a row lies from a model, and the degrees of freedom of that distance); SampleConsensus supplies batched hypothesis generation, ranking, termination and refinement around them.
 
 | Part | Implementations |
 | ---- | --------------- |
@@ -48,6 +48,9 @@ class MySolver(Solver[MyData, MyModel]):
 
 @dataclass(frozen=True)
 class MyResidualCalculator(ResidualCalculator):
+    @property
+    def degrees_of_freedom(self) -> int: ...  # 1 for point-to-line or Sampson, 2 for reprojection
+
     def calculate(self, parameters: Float64Array, rows: Float64Array) -> Float64Array: ...  # (K, N)
 ```
 

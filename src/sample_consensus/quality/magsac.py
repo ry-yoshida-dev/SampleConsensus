@@ -30,8 +30,12 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
     genuine inliers and the fit degrades, while a range that is too wide costs little, so
     the default factor is three.
 
-    As in the reference implementation, the residual's degrees of freedom are taken to
-    be the dimension of one data row.
+    The residual's degrees of freedom ``nu`` come from the residual calculator: the
+    codimension of the model in the space the residual measures, such as one for a
+    point-to-line or Sampson distance and two for a reprojection error. The reference
+    implementation uses the dimension of a data row instead, four for a point
+    correspondence, which overstates ``nu`` for a Sampson distance and so places
+    ``sigma_max`` too low.
 
     Attributes
     ----------
@@ -65,7 +69,7 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
         return self.marginalization_factor * self.threshold
 
     @override
-    def bind(self, sample_size: int, data_dimension: int) -> ModelEvaluator:
+    def bind(self, sample_size: int, degrees_of_freedom: int) -> ModelEvaluator:
         """
         Build the evaluator for a solver.
 
@@ -73,9 +77,8 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
         ----------
         sample_size : int
             Number of rows in a minimal sample. Unused.
-        data_dimension : int
-            Number of columns in one data row, used as the residual's degrees of
-            freedom.
+        degrees_of_freedom : int
+            Degrees of freedom of the residual, ``nu`` of its chi distribution.
 
         Returns
         -------
@@ -85,10 +88,10 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
         Raises
         ------
         ValueError
-            If ``data_dimension`` is below two.
+            If ``degrees_of_freedom`` is below one.
         """
         return MagsacEvaluator(
             threshold=self.threshold,
             maximum_threshold=self.maximum_threshold,
-            degrees_of_freedom=data_dimension,
+            degrees_of_freedom=degrees_of_freedom,
         )

@@ -32,6 +32,11 @@ class LmedsEvaluator(ModelEvaluator):
         """
         Median squared residual per hypothesis.
 
+        Residuals are non-negative, so squaring preserves their order: the median of the
+        squares is the square of the middle residual, or the mean of the squares of the
+        two middle ones for an even count. ``np.partition`` finds them in linear time
+        without sorting, and only those are squared.
+
         Parameters
         ----------
         residuals : Float64Array
@@ -42,7 +47,7 @@ class LmedsEvaluator(ModelEvaluator):
         Float64Array
             Loss per hypothesis, shape ``(K,)``.
         """
-        return np.median(residuals * residuals, axis=1)
+        return self._median_square(residuals)
 
     @override
     def classify(self, residuals: Float64Array) -> BoolArray:
@@ -97,6 +102,31 @@ class LmedsEvaluator(ModelEvaluator):
             Estimated standard deviation.
         """
         redundancy = max(int(residuals.shape[0]) - self.sample_size, 1)
-        median_square = float(np.median(residuals * residuals))
+        median_square = float(self._median_square(residuals))
         correction = 1.0 + SMALL_SAMPLE_CORRECTION / redundancy
         return GAUSSIAN_MAD_SCALE * correction * float(np.sqrt(median_square))
+
+    @staticmethod
+    def _median_square(residuals: Float64Array) -> Float64Array:
+        """
+        Median of the squared residuals along the last axis.
+
+        Parameters
+        ----------
+        residuals : Float64Array
+            Non-negative residuals with at least one entry along the last axis.
+
+        Returns
+        -------
+        Float64Array
+            Median squares with the shape of ``residuals`` without its last axis.
+        """
+        count = int(residuals.shape[-1])
+        middle = count // 2
+        if count % 2 == 1:
+            value = np.partition(residuals, middle, axis=-1)[..., middle]
+            return value * value
+        partitioned = np.partition(residuals, (middle - 1, middle), axis=-1)
+        lower = partitioned[..., middle - 1]
+        upper = partitioned[..., middle]
+        return 0.5 * (lower * lower + upper * upper)

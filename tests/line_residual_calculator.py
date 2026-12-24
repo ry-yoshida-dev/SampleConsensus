@@ -16,6 +16,19 @@ class LineResidualCalculator(ResidualCalculator):
     The lines' unit normal makes ``|a x + b y + c|`` the perpendicular distance.
     """
 
+    @property
+    @override
+    def degrees_of_freedom(self) -> int:
+        """
+        A line has codimension one in the plane.
+
+        Returns
+        -------
+        int
+            One.
+        """
+        return 1
+
     @override
     def calculate(self, parameters: Float64Array, rows: Float64Array) -> Float64Array:
         """

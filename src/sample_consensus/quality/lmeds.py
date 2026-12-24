@@ -19,7 +19,7 @@ class LmedsEvaluatorConfig(EvaluatorConfig):
     """
 
     @override
-    def bind(self, sample_size: int, data_dimension: int) -> ModelEvaluator:
+    def bind(self, sample_size: int, degrees_of_freedom: int) -> ModelEvaluator:
         """
         Build the evaluator for a solver.
 
@@ -27,8 +27,8 @@ class LmedsEvaluatorConfig(EvaluatorConfig):
         ----------
         sample_size : int
             Number of rows in a minimal sample.
-        data_dimension : int
-            Number of columns in one data row. Unused.
+        degrees_of_freedom : int
+            Degrees of freedom of the residual. Unused.
 
         Returns
         -------

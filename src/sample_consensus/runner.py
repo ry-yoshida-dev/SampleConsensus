@@ -81,14 +81,16 @@ class SACRunner[DataT, ModelT]:
     @cached_property
     def evaluator(self) -> ModelEvaluator:
         """
-        The evaluator bound to the solver, built once and reused across calls.
+        The evaluator bound to the solver and residual, built once and reused across calls.
 
         Returns
         -------
         ModelEvaluator
-            Evaluator for this solver's residuals.
+            Evaluator for this residual calculator's residuals.
         """
-        return self.evaluator_config.bind(self.solver.sample_size, self.solver.data_dimension)
+        return self.evaluator_config.bind(
+            self.solver.sample_size, self.residual_calculator.degrees_of_freedom
+        )
 
     def run(self, data: DataT) -> ConsensusResult[ModelT]:
         """

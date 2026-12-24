@@ -9,6 +9,7 @@ from .msac_evaluator import MsacEvaluator
 from .ransac import RansacEvaluatorConfig
 from .ransac_evaluator import RansacEvaluator
 from .threshold import Threshold
+from .threshold_evaluator import ThresholdEvaluator
 
 __all__ = [
     "EvaluatorConfig",
@@ -22,4 +23,5 @@ __all__ = [
     "RansacEvaluator",
     "RansacEvaluatorConfig",
     "Threshold",
+    "ThresholdEvaluator",
 ]

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from sample_consensus import ChiDistribution, IncompleteGamma
+from sample_consensus import ChiDistribution, IncompleteGamma, UniformGridFunction
 
 ARGUMENTS = np.array([0.0, 1e-10, 1e-3, 0.1, 0.5, 1.0, 1.49, 1.51, 2.5, 7.0, 30.0, 300.0])
 
@@ -46,10 +46,69 @@ def test_shape_is_preserved() -> None:
     assert IncompleteGamma.upper(2.5, values).shape == (3, 4)
 
 
-@pytest.mark.parametrize("order", [0.0, -1.0, float("nan"), float("inf")])
+@pytest.mark.parametrize("order", [-1.0, float("nan"), float("inf")])
 def test_invalid_order_is_rejected(order: float) -> None:
     with pytest.raises(ValueError, match="order"):
         _ = IncompleteGamma.upper(order, ARGUMENTS)
+    with pytest.raises(ValueError, match="order"):
+        _ = IncompleteGamma.lower(order, ARGUMENTS)
+
+
+def test_order_zero_is_valid_for_the_upper_function_only() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        _ = IncompleteGamma.lower(0.0, ARGUMENTS)
+
+
+def test_upper_gamma_of_order_zero_is_the_exponential_integral() -> None:
+    # Reference values of E1 from Abramowitz and Stegun, table 5.1, to 16 digits.
+    arguments = np.array([0.0, 0.1, 0.5, 1.0, 2.0, 10.0, np.inf])
+    expected = [
+        np.inf,
+        1.8229239584193906,
+        0.5597735947761608,
+        0.21938393439552062,
+        0.04890051070806112,
+        4.156968929685324e-06,
+        0.0,
+    ]
+    np.testing.assert_allclose(IncompleteGamma.upper(0.0, arguments), expected, rtol=1e-13)
+
+
+def test_exponential_integral_is_smooth_across_its_two_regions() -> None:
+    step = 1e-5
+    values = IncompleteGamma.upper(0.0, np.array([1.0 - step, 1.0 + step]))
+    slope = (values[1] - values[0]) / (2.0 * step)
+    assert slope == pytest.approx(-math.exp(-1.0), rel=1e-8)
+
+
+def test_grid_function_interpolates_linearly_and_stays_flat_beyond_its_end() -> None:
+    function = UniformGridFunction.tabulate(lambda x: 2.0 * x + 1.0, end=4.0, node_count=5)
+    arguments = np.array([[0.0, 0.25, 1.5, 4.0], [4.5, np.inf, 3.999, 2.0]])
+    expected = np.array([[1.0, 1.5, 4.0, 9.0], [9.0, 9.0, 8.998, 5.0]])
+    np.testing.assert_allclose(function(arguments), expected, rtol=1e-12)
+    np.testing.assert_allclose(function.row_sums(arguments), expected.sum(axis=1), rtol=1e-12)
+
+
+def test_grid_function_row_sums_agree_on_sparse_and_dense_blocks() -> None:
+    function = UniformGridFunction.tabulate(np.sqrt, end=2.0, node_count=257)
+    generator = np.random.default_rng(1)
+    sparse = generator.uniform(2.0, 50.0, (6, 400))
+    sparse[1, :10] = generator.uniform(0.0, 2.0, 10)
+    sparse[4, -3:] = generator.uniform(0.0, 2.0, 3)
+    dense = generator.uniform(0.0, 3.0, (6, 400))
+    for block in (sparse, dense):
+        np.testing.assert_allclose(
+            function.row_sums(block), np.sum(function(block), axis=-1), rtol=1e-12
+        )
+
+
+def test_grid_function_validation() -> None:
+    with pytest.raises(ValueError, match="node_count"):
+        _ = UniformGridFunction.tabulate(np.sqrt, end=1.0, node_count=1)
+    with pytest.raises(ValueError, match="end"):
+        _ = UniformGridFunction(values=np.zeros(3), end=0.0)
+    with pytest.raises(ValueError, match="finite"):
+        _ = UniformGridFunction(values=np.array([0.0, np.nan]), end=1.0)
 
 
 def test_negative_or_nan_arguments_are_rejected() -> None:

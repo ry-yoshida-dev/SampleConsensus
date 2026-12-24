@@ -67,7 +67,7 @@ def test_magsac_weights_fall_from_one_to_zero() -> None:
     assert evaluator.weights(np.array([np.inf]))[0] == 0.0
 
 
-@pytest.mark.parametrize("degrees", [2, 3, 4])
+@pytest.mark.parametrize("degrees", [1, 2, 3, 4])
 def test_magsac_loss_is_the_m_estimator_of_its_weights(degrees: int) -> None:
     evaluator = MagsacEvaluator(threshold=3.0, maximum_threshold=9.0, degrees_of_freedom=degrees)
     residuals = np.array([0.5, 1.5, 3.0, 5.0, 7.5])
@@ -79,15 +79,54 @@ def test_magsac_loss_is_the_m_estimator_of_its_weights(degrees: int) -> None:
     np.testing.assert_allclose(ratio, ratio[0], rtol=1e-6)
 
 
-@pytest.mark.parametrize("degrees", [2, 4, 6])
+@pytest.mark.parametrize("degrees", [1, 2, 4, 6])
 def test_magsac_tables_match_the_exact_functions(degrees: int) -> None:
     evaluator = MagsacEvaluator(threshold=1.0, maximum_threshold=3.0, degrees_of_freedom=degrees)
     residuals = np.linspace(0.0, 4.0, 40_001)
     np.testing.assert_allclose(
         evaluator.loss(residuals[:, np.newaxis]), evaluator.exact_loss(residuals), atol=1e-6
     )
+    # One degree of freedom has a logarithmic weight near zero, which linear
+    # interpolation follows to about 1e-4 over the first few percent of the range.
+    is_smooth = residuals >= (0.1 if degrees == 1 else 0.0)
     np.testing.assert_allclose(
-        evaluator.weights(residuals), evaluator.exact_weights(residuals), atol=1e-6
+        evaluator.weights(residuals)[is_smooth],
+        evaluator.exact_weights(residuals)[is_smooth],
+        atol=1e-6,
+    )
+
+
+def test_magsac_with_one_degree_of_freedom_clips_its_weight_at_the_floor() -> None:
+    evaluator = MagsacEvaluator(threshold=1.0, maximum_threshold=3.0, degrees_of_freedom=1)
+    assert evaluator.weight_floor > 0.0
+    weights = evaluator.exact_weights(np.array([0.0, 0.5 * evaluator.weight_floor, 0.5, 2.9]))
+    np.testing.assert_allclose(weights[:2], 1.0)
+    assert 0.0 < weights[3] < weights[2] < 1.0
+    assert evaluator.exact_loss(np.array([0.0]))[0] == 0.0
+    assert MagsacEvaluator(1.0, 3.0, 2).weight_floor == 0.0
+
+
+def test_magsac_loss_of_mostly_outlying_rows_is_summed_sparsely() -> None:
+    evaluator = MagsacEvaluator(threshold=1.0, maximum_threshold=3.0, degrees_of_freedom=2)
+    generator = np.random.default_rng(0)
+    residuals = generator.uniform(0.0, 300.0, (8, 5000))
+    residuals[3] = np.inf
+    residuals[5, :40] = generator.uniform(0.0, 3.0, 40)
+    expected = np.sum(evaluator.loss_function(residuals), axis=-1)
+    np.testing.assert_allclose(evaluator.loss(residuals), expected, rtol=1e-12)
+    dense = generator.uniform(0.0, 3.0, (4, 100))
+    np.testing.assert_allclose(
+        evaluator.loss(dense), np.sum(evaluator.exact_loss(dense), axis=-1), atol=1e-4
+    )
+
+
+@pytest.mark.parametrize("count", [7, 8])
+def test_lmeds_loss_is_the_median_squared_residual(count: int) -> None:
+    residuals = np.abs(np.random.default_rng(count).normal(size=(5, count)))
+    residuals[2, 3] = np.inf
+    evaluator = LmedsEvaluator(sample_size=2)
+    np.testing.assert_allclose(
+        evaluator.loss(residuals), np.median(residuals * residuals, axis=1), rtol=1e-15
     )
 
 
@@ -111,7 +150,7 @@ def test_thresholds_are_validated(threshold: float) -> None:
 def test_magsac_validation() -> None:
     with pytest.raises(ValueError, match="marginalization_factor"):
         _ = MagsacEvaluatorConfig(threshold=1.0, marginalization_factor=0.5)
-    with pytest.raises(ValueError, match="degrees of freedom"):
-        _ = MagsacEvaluatorConfig(threshold=1.0).bind(2, 1)
+    with pytest.raises(ValueError, match="degree of freedom"):
+        _ = MagsacEvaluatorConfig(threshold=1.0).bind(2, 0)
     with pytest.raises(ValueError, match="below threshold"):
         _ = MagsacEvaluator(threshold=2.0, maximum_threshold=1.0, degrees_of_freedom=4)
