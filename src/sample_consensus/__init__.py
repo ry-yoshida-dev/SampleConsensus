@@ -14,6 +14,7 @@ from .quality import (
     ThresholdEvaluator,
 )
 from .refinement import RefinementParameters
+from .rejection_history import RejectionHistory
 from .residual_calculator import ResidualCalculator
 from .result import ConsensusResult
 from .runner import SACRunner
@@ -41,6 +42,7 @@ __all__ = [
     "RansacEvaluator",
     "RansacEvaluatorConfig",
     "RefinementParameters",
+    "RejectionHistory",
     "ResidualCalculator",
     "SACRunner",
     "SampleStream",

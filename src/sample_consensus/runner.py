@@ -9,6 +9,7 @@ from array_type import Float64Array
 from .candidate import Candidate
 from .quality import EvaluatorConfig, ModelEvaluator
 from .refinement import RefinementParameters
+from .rejection_history import RejectionHistory
 from .residual_calculator import ResidualCalculator
 from .result import ConsensusResult
 from .sampling import Sampler, UniformSampler
@@ -130,8 +131,10 @@ class SACRunner[DataT, ModelT]:
             if candidate is None or (best is not None and candidate.loss >= best.loss):
                 continue
             best = self._refine(candidate, rows, self.refinement.local_iterations)
-            required = stream.required_iterations(
-                self.evaluator.classify(best.residuals), self.termination
+            required = stream.update(
+                self.evaluator.classify(best.residuals),
+                self.termination,
+                RejectionHistory.none(),
             )
         if best is None:
             raise RuntimeError(

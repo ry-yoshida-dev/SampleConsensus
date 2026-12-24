@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from sample_consensus import ProsacSampler, TerminationCriterion, UniformSampler
-from sample_consensus.sampling import BinomialTail, ProsacStream
+from sample_consensus import ProsacSampler, RejectionHistory, TerminationCriterion, UniformSampler
+from sample_consensus.sampling import BinomialTail, ProsacSchedule, ProsacStream
 
 
 def test_uniform_sampler_is_reproducible_and_covers_every_row() -> None:
@@ -46,7 +46,7 @@ def test_prosac_maps_positions_through_the_ordering() -> None:
 def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
     stream = ProsacSampler(growth_horizon=50).start(30, 2, np.random.default_rng(7))
     assert isinstance(stream, ProsacStream)
-    _ = stream.sample(int(stream.stage_boundaries[-1]))
+    _ = stream.sample(int(stream.schedule.stage_boundaries[-1]))
     late = stream.sample(4000)
     assert np.unique(late).shape[0] == 30
     assert bool(np.all(np.diff(late, axis=1) != 0))
@@ -90,11 +90,15 @@ def test_prosac_termination_rewards_a_ranking_that_puts_inliers_first() -> None:
     stream = ProsacSampler().start(population, 7, np.random.default_rng(8))
     uniform = UniformSampler().start(population, 7, np.random.default_rng(8))
     criterion = TerminationCriterion()
-    assert stream.required_iterations(is_inlier, criterion) <= 2
-    assert uniform.required_iterations(is_inlier, criterion) > 500
+    history = RejectionHistory.none()
+    assert stream.update(is_inlier, criterion, history) <= 2
+    assert uniform.update(is_inlier, criterion, history) > 500
     shuffled = np.random.default_rng(9).permutation(is_inlier)
-    uniform_bound = uniform.required_iterations(shuffled, criterion)
-    assert uniform_bound // 2 < stream.required_iterations(shuffled, criterion) <= uniform_bound
+    assert (
+        1
+        < stream.update(shuffled, criterion, history)
+        <= uniform.update(shuffled, criterion, history)
+    )
 
 
 def test_prosac_termination_ignores_support_that_could_be_chance() -> None:
@@ -103,7 +107,9 @@ def test_prosac_termination_ignores_support_that_could_be_chance() -> None:
     is_inlier[:8] = True
     stream = ProsacSampler().start(population, 7, np.random.default_rng(10))
     criterion = TerminationCriterion(max_iterations=5000)
-    assert stream.required_iterations(is_inlier, criterion) == 5000
+    assert stream.update(is_inlier, criterion, RejectionHistory.none()) == 5000
+    assert isinstance(stream, ProsacStream)
+    assert stream.fixed_pool_size is None
 
 
 def test_prosac_probabilities_are_validated() -> None:
@@ -111,3 +117,58 @@ def test_prosac_probabilities_are_validated() -> None:
         _ = ProsacSampler(chance_consistency=0.0)
     with pytest.raises(ValueError, match="significance"):
         _ = ProsacSampler(significance=0.7)
+
+
+def test_prosac_fixes_its_pool_once_termination_selects_one() -> None:
+    # The scenario of the audit: Chum and Matas' criterion needs a few hundred samples,
+    # while growing the pool forever never meets it before the cap.
+    generator = np.random.default_rng(0)
+    population = 1000
+    sample_size = 7
+    is_inlier = np.zeros(population, dtype=np.bool_)
+    is_inlier[:300] = generator.random(300) < 0.5
+    is_inlier[300:] = generator.random(700) < 0.05
+    stream = ProsacSampler().start(population, sample_size, generator)
+    assert isinstance(stream, ProsacStream)
+    criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
+    _ = stream.sample(64)
+    required = stream.update(is_inlier, criterion, RejectionHistory.none())
+    assert 64 < required < 1000
+    pool = stream.fixed_pool_size
+    assert pool is not None
+    assert sample_size <= pool < population
+    samples = stream.sample(required - 64)
+    assert int(samples.max()) < pool
+    drawn_inside = int(np.cumsum(stream.worst_rank_counts)[pool - 1])
+    assert drawn_inside >= required - 64
+
+
+def test_prosac_counts_samples_by_their_worst_ranked_row() -> None:
+    stream = ProsacSampler().start(100, 3, np.random.default_rng(11))
+    assert isinstance(stream, ProsacStream)
+    samples = stream.sample(500)
+    np.testing.assert_array_equal(
+        stream.worst_rank_counts, np.bincount(samples.max(axis=1), minlength=100)
+    )
+
+
+def test_prosac_schedule_is_built_once_per_configuration() -> None:
+    first = ProsacSchedule.build(400, 4, 200_000, 0.05, 0.05)
+    second = ProsacSampler().start(400, 4, np.random.default_rng(0))
+    assert isinstance(second, ProsacStream)
+    assert second.schedule is first
+    assert not first.stage_boundaries.flags.writeable
+    assert ProsacSchedule.build(400, 5, 200_000, 0.05, 0.05) is not first
+
+
+def test_uniform_termination_discounts_rejected_good_models() -> None:
+    population = 1000
+    is_inlier = np.zeros(population, dtype=np.bool_)
+    is_inlier[:300] = True
+    stream = UniformSampler().start(population, 2, np.random.default_rng(0))
+    criterion = TerminationCriterion()
+    exact = stream.update(is_inlier, criterion, RejectionHistory.none())
+    history = RejectionHistory(
+        sample_counts=np.array([0], dtype=np.intp), rejection_probabilities=np.array([0.2])
+    )
+    assert stream.update(is_inlier, criterion, history) > exact

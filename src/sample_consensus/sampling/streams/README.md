@@ -10,4 +10,4 @@ and decides when enough have been drawn.
 | Component | Description |
 | --------- | ----------- |
 | [`uniform.py`](./uniform.py) | `UniformStream`, uniform draws with the standard termination bound |
-| [`prosac.py`](./prosac.py) | `ProsacStream`, the growth schedule and PROSAC termination |
+| [`prosac.py`](./prosac.py) | `ProsacStream`, the growing pool, its fixing at `n*` and PROSAC termination |

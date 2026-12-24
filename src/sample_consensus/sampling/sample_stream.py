@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 
 from array_type import BoolArray, IndexArray
 
+from ..rejection_history import RejectionHistory
 from ..termination import TerminationCriterion
 
 
@@ -37,9 +38,18 @@ class SampleStream(ABC):
         """
 
     @abstractmethod
-    def required_iterations(self, is_inlier: BoolArray, termination: TerminationCriterion) -> int:
+    def update(
+        self,
+        is_inlier: BoolArray,
+        termination: TerminationCriterion,
+        rejection: RejectionHistory,
+    ) -> int:
         """
-        Total number of samples after which the best model so far can be accepted.
+        Plan the rest of the run around the best model so far.
+
+        Called whenever the best model or the verification's rejection history changes.
+        A stream may adapt its sampling to the model, as PROSAC fixes its pool to the
+        size termination selects.
 
         Parameters
         ----------
@@ -47,9 +57,13 @@ class SampleStream(ABC):
             Inlier mask of the best model so far, shape ``(N,)``.
         termination : TerminationCriterion
             Confidence target and iteration cap.
+        rejection : RejectionHistory
+            How verification has discarded good models so far.
 
         Returns
         -------
         int
-            Sample count, between one and ``termination.max_iterations``.
+            Total number of samples, counted from the start of the run, after which
+            the best model can be accepted; between one and
+            ``termination.max_iterations``.
         """

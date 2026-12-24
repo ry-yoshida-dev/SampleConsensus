@@ -14,6 +14,7 @@ Pytest suite. The package implements no model, so the suite brings its own line 
 | [`line_residual_calculator.py`](./line_residual_calculator.py) | `LineResidualCalculator`, the test implementation of `ResidualCalculator` |
 | [`line_scene.py`](./line_scene.py) | `LineScene`, points from a known line with known outliers |
 | [`test_special.py`](./test_special.py) | Incomplete gamma functions, the chi distribution and uniform-grid tables |
-| [`test_sampling.py`](./test_sampling.py) | Batched sampling without replacement, uniform and PROSAC sampling and termination |
+| [`test_sampling.py`](./test_sampling.py) | Uniform and PROSAC sampling, PROSAC's pool fixing and termination |
+| [`test_termination.py`](./test_termination.py) | Sample bounds with and without a sequential test's rejection history |
 | [`test_quality.py`](./test_quality.py) | RANSAC, MSAC, LMedS and MAGSAC++ losses, masks and weights |
 | [`test_runner.py`](./test_runner.py) | End-to-end fitting, reproducibility, termination, refinement and errors |

@@ -231,12 +231,3 @@ def test_parameter_validation() -> None:
         _ = TerminationCriterion(max_iterations=0)
     with pytest.raises(ValueError, match="local_iterations"):
         _ = RefinementParameters(local_iterations=-1)
-
-
-def test_required_iterations_follow_the_standard_bound() -> None:
-    criterion = TerminationCriterion(confidence=0.99, max_iterations=100_000)
-    assert criterion.required_iterations(500, 1000, 4) == 72
-    assert criterion.required_iterations(500, 1000, 7) == 588
-    assert criterion.required_iterations(1000, 1000, 4) == 1
-    assert criterion.required_iterations(3, 1000, 4) == 100_000
-    assert TerminationCriterion(max_iterations=50).required_iterations(500, 1000, 7) == 50

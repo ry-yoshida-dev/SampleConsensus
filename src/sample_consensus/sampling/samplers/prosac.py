@@ -7,6 +7,7 @@ import numpy as np
 from array_sampling.batch import BatchIndexSampler
 from array_type import IndexArray
 
+from ..prosac_schedule import ProsacSchedule
 from ..sample_stream import SampleStream
 from ..sampler import Sampler
 from ..streams.prosac import ProsacStream
@@ -23,7 +24,9 @@ class ProsacSampler(Sampler):
     RANSAC.
 
     The data need not be sorted beforehand: pass the ranking as ``ordering`` and the
-    inlier mask comes back aligned with the rows as given.
+    inlier mask comes back aligned with the rows as given. The growth schedule and the
+    non-randomness thresholds are cached per population and configuration, so repeated
+    runs on data of one size pay for them once.
 
     Attributes
     ----------
@@ -96,10 +99,14 @@ class ProsacSampler(Sampler):
         return ProsacStream(
             ordering=self._resolved_ordering(population),
             sample_size=sample_size,
-            growth_horizon=self.growth_horizon,
             index_sampler=BatchIndexSampler(generator),
-            chance_consistency=self.chance_consistency,
-            significance=self.significance,
+            schedule=ProsacSchedule.build(
+                population,
+                sample_size,
+                self.growth_horizon,
+                self.chance_consistency,
+                self.significance,
+            ),
         )
 
     def _resolved_ordering(self, population: int) -> IndexArray:
