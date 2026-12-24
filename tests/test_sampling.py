@@ -143,6 +143,41 @@ def test_prosac_fixes_its_pool_once_termination_selects_one() -> None:
     assert drawn_inside >= required - 64
 
 
+def test_prosac_releases_a_fixed_pool_to_every_row() -> None:
+    generator = np.random.default_rng(0)
+    population = 1000
+    is_inlier = np.zeros(population, dtype=np.bool_)
+    is_inlier[:300] = generator.random(300) < 0.5
+    stream = ProsacSampler().start(population, 7, generator)
+    assert isinstance(stream, ProsacStream)
+    criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
+    _ = stream.sample(64)
+    _ = stream.update(is_inlier, criterion, RejectionHistory.none())
+    assert stream.fixed_pool_size is not None
+    # A model no pool supports beyond chance releases the pool rather than regrowing it.
+    _ = stream.update(np.zeros(population, dtype=np.bool_), criterion, RejectionHistory.none())
+    assert stream.fixed_pool_size == population
+
+
+def test_prosac_without_support_needs_the_iteration_cap() -> None:
+    stream = ProsacSampler().start(200, 4, np.random.default_rng(0))
+    criterion = TerminationCriterion(confidence=0.99, max_iterations=5000)
+    _ = stream.sample(16)
+    required = stream.update(np.zeros(200, dtype=np.bool_), criterion, RejectionHistory.none())
+    assert required == 5000
+    assert isinstance(stream, ProsacStream)
+    assert stream.fixed_pool_size is None
+
+
+def test_prosac_sampler_keeps_a_private_read_only_ordering() -> None:
+    ordering = np.arange(10, dtype=np.intp)[::-1].copy()
+    sampler = ProsacSampler(ordering=ordering)
+    ordering[0] = 0
+    assert sampler.ordering is not None
+    assert int(sampler.ordering[0]) == 9
+    assert not sampler.ordering.flags.writeable
+
+
 def test_prosac_counts_samples_by_their_worst_ranked_row() -> None:
     stream = ProsacSampler().start(100, 3, np.random.default_rng(11))
     assert isinstance(stream, ProsacStream)

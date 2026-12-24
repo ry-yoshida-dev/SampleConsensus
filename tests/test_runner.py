@@ -3,23 +3,31 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import sample_consensus.runner as runner_module
+import sample_consensus.fitting_problem as fitting_problem_module
 from sample_consensus import (
     EvaluatorConfig,
+    ExhaustiveVerifier,
     Float64Array,
+    IndexArray,
+    IterativeRefitLocalOptimizer,
     LmedsEvaluatorConfig,
+    LoPlusLocalOptimizer,
     MagsacEvaluatorConfig,
     MsacEvaluatorConfig,
     ProsacSampler,
     RansacEvaluatorConfig,
-    RefinementParameters,
     SACRunner,
+    SprtVerifier,
     TerminationCriterion,
+    Verifier,
 )
+from sample_consensus.sampling import UniformStream
 from tests.line_residual_calculator import LineResidualCalculator
 from tests.line_scene import LineScene
 from tests.line_solver import LineSolver
+from tests.misdeclared_line_solver import MisdeclaredLineSolver
 from tests.solutionless_line_solver import SolutionlessLineSolver
+from tests.warm_start_line_solver import WarmStartLineSolver
 
 CONFIGS: list[EvaluatorConfig] = [
     RansacEvaluatorConfig(threshold=1.5),
@@ -28,14 +36,20 @@ CONFIGS: list[EvaluatorConfig] = [
     MagsacEvaluatorConfig(threshold=1.5),
 ]
 CONFIG_IDS = ["ransac", "msac", "lmeds", "magsac"]
+VERIFIERS: list[Verifier] = [ExhaustiveVerifier(), SprtVerifier()]
+VERIFIER_IDS = ["exhaustive", "sprt"]
 
 
+@pytest.mark.parametrize("verifier", VERIFIERS, ids=VERIFIER_IDS)
 @pytest.mark.parametrize("config", CONFIGS, ids=CONFIG_IDS)
-def test_every_evaluator_recovers_the_model(line_scene: LineScene, config: EvaluatorConfig) -> None:
+def test_every_evaluator_recovers_the_model(
+    line_scene: LineScene, config: EvaluatorConfig, verifier: Verifier
+) -> None:
     result = SACRunner(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=config,
+        verifier=verifier,
         seed=0,
     ).run(line_scene.points)
     assert line_scene.error(result.model) < 0.1
@@ -43,16 +57,39 @@ def test_every_evaluator_recovers_the_model(line_scene: LineScene, config: Evalu
     assert line_scene.precision(result.is_inlier) > 0.97
 
 
+@pytest.mark.parametrize("verifier", VERIFIERS, ids=VERIFIER_IDS)
 @pytest.mark.parametrize("config", [CONFIGS[1], CONFIGS[3]], ids=["msac", "magsac"])
-def test_heavy_clutter_is_handled(cluttered_line_scene: LineScene, config: EvaluatorConfig) -> None:
+def test_heavy_clutter_is_handled(
+    cluttered_line_scene: LineScene, config: EvaluatorConfig, verifier: Verifier
+) -> None:
     result = SACRunner(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=config,
+        verifier=verifier,
         seed=0,
     ).run(cluttered_line_scene.points)
     assert cluttered_line_scene.error(result.model) < 0.2
     assert cluttered_line_scene.recall(result.is_inlier) > 0.95
+
+
+def test_sequential_verification_matches_exhaustive_on_large_data() -> None:
+    scene = LineScene.generate(count=20_000, outlier_ratio=0.9, noise=0.5, seed=23)
+    results = [
+        SACRunner(
+            solver=LineSolver(),
+            residual_calculator=LineResidualCalculator(),
+            evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+            verifier=verifier,
+            seed=1,
+        ).run(scene.points)
+        for verifier in VERIFIERS
+    ]
+    for result in results:
+        assert scene.error(result.model) < 0.05
+        assert scene.recall(result.is_inlier) > 0.97
+    exhaustive, sequential = results
+    assert sequential.iteration_count < 1.5 * exhaustive.iteration_count
 
 
 def test_a_fixed_seed_makes_runs_reproducible(line_scene: LineScene) -> None:
@@ -74,11 +111,34 @@ def test_clean_data_stops_after_the_first_batch(line_scene: LineScene) -> None:
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
-        batch_size=16,
+        initial_batch_size=4,
         seed=0,
     ).run(line_scene.points[line_scene.is_inlier])
-    assert result.iteration_count == 16
+    assert result.iteration_count == 4
     assert result.inlier_ratio > 0.99
+
+
+def test_batches_grow_geometrically_up_to_the_batch_size(
+    cluttered_line_scene: LineScene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    counts: list[int] = []
+    original = UniformStream.sample
+
+    def recording_sample(stream: UniformStream, count: int) -> IndexArray:
+        counts.append(count)
+        return original(stream, count)
+
+    monkeypatch.setattr(UniformStream, "sample", recording_sample)
+    _ = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+        termination=TerminationCriterion(max_iterations=100),
+        batch_size=16,
+        initial_batch_size=4,
+        seed=0,
+    ).run(cluttered_line_scene.points)
+    assert counts == [4, 8, 16, 16, 16, 16, 16, 8]
 
 
 def test_iterations_never_exceed_the_cap(cluttered_line_scene: LineScene) -> None:
@@ -93,18 +153,23 @@ def test_iterations_never_exceed_the_cap(cluttered_line_scene: LineScene) -> Non
     assert result.iteration_count == 50
 
 
-def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
-    cluttered_line_scene: LineScene,
-) -> None:
-    is_outlier = np.logical_not(cluttered_line_scene.is_inlier)
+def _informative_ordering(scene: LineScene) -> IndexArray:
+    is_outlier = np.logical_not(scene.is_inlier)
     quality: Float64Array = is_outlier.astype(np.float64) + np.random.default_rng(0).random(
         is_outlier.size
     )
-    ordering = np.argsort(quality).astype(np.intp)
+    return np.argsort(quality).astype(np.intp)
+
+
+@pytest.mark.parametrize("verifier", VERIFIERS, ids=VERIFIER_IDS)
+def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
+    cluttered_line_scene: LineScene, verifier: Verifier
+) -> None:
     uniform = SACRunner(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+        verifier=verifier,
         batch_size=8,
         seed=0,
     ).run(cluttered_line_scene.points)
@@ -112,12 +177,29 @@ def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
-        sampler=ProsacSampler(ordering=ordering),
+        sampler=ProsacSampler(ordering=_informative_ordering(cluttered_line_scene)),
+        verifier=verifier,
         batch_size=8,
         seed=0,
     ).run(cluttered_line_scene.points)
     assert progressive.iteration_count * 4 < uniform.iteration_count
     assert cluttered_line_scene.recall(progressive.is_inlier) > 0.95
+
+
+def test_prosac_with_a_noisy_ranking_ends_long_before_the_cap() -> None:
+    scene = LineScene.generate(count=1000, outlier_ratio=0.8, noise=0.5, seed=29)
+    generator = np.random.default_rng(3)
+    quality = np.where(scene.is_inlier, generator.random(1000), generator.random(1000) + 0.6)
+    result = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+        sampler=ProsacSampler(ordering=np.argsort(quality).astype(np.intp)),
+        termination=TerminationCriterion(confidence=0.99, max_iterations=10_000),
+        seed=0,
+    ).run(scene.points)
+    assert result.iteration_count < 200
+    assert scene.recall(result.is_inlier) > 0.95
 
 
 def test_prosac_with_an_uninformative_ranking_still_succeeds(line_scene: LineScene) -> None:
@@ -134,24 +216,39 @@ def test_prosac_with_an_uninformative_ranking_still_succeeds(line_scene: LineSce
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=CONFIG_IDS)
-def test_refinement_never_makes_the_loss_worse(
+def test_final_refinement_never_makes_the_loss_worse(
     line_scene: LineScene, config: EvaluatorConfig
 ) -> None:
     unrefined = SACRunner(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=config,
-        refinement=RefinementParameters(local_iterations=0, final_iterations=0),
+        local_optimizer=IterativeRefitLocalOptimizer(iterations=0),
+        final_optimizer=IterativeRefitLocalOptimizer(iterations=0),
         seed=3,
     ).run(line_scene.points)
     refined = SACRunner(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=config,
-        refinement=RefinementParameters(local_iterations=0, final_iterations=10),
+        local_optimizer=IterativeRefitLocalOptimizer(iterations=0),
+        final_optimizer=IterativeRefitLocalOptimizer(iterations=10),
         seed=3,
     ).run(line_scene.points)
     assert refined.loss <= unrefined.loss
+
+
+def test_local_optimization_and_refinement_warm_start_the_solver(line_scene: LineScene) -> None:
+    solver = WarmStartLineSolver()
+    _ = SACRunner(
+        solver=solver,
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+        local_optimizer=LoPlusLocalOptimizer(),
+        seed=0,
+    ).run(line_scene.points)
+    assert solver.initials
+    assert all(initial is not None for initial in solver.initials)
 
 
 def test_chunked_residual_evaluation_gives_the_same_result(
@@ -161,10 +258,11 @@ def test_chunked_residual_evaluation_gives_the_same_result(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MagsacEvaluatorConfig(threshold=1.5),
+        verifier=ExhaustiveVerifier(),
         seed=5,
     )
     whole = runner.run(line_scene.points)
-    monkeypatch.setattr(runner_module, "RESIDUAL_BUDGET", 3 * line_scene.points.shape[0])
+    monkeypatch.setattr(fitting_problem_module, "RESIDUAL_BUDGET", 3 * line_scene.points.shape[0])
     chunked = runner.run(line_scene.points)
     np.testing.assert_allclose(chunked.model, whole.model)
     np.testing.assert_array_equal(chunked.is_inlier, whole.is_inlier)
@@ -193,6 +291,15 @@ def test_too_few_rows_is_a_value_error() -> None:
             residual_calculator=LineResidualCalculator(),
             evaluator_config=MsacEvaluatorConfig(threshold=1.0),
         ).run(np.zeros((1, 2)))
+
+
+def test_rows_of_the_wrong_width_are_a_value_error(line_scene: LineScene) -> None:
+    with pytest.raises(ValueError, match="3 columns"):
+        _ = SACRunner(
+            solver=MisdeclaredLineSolver(),
+            residual_calculator=LineResidualCalculator(),
+            evaluator_config=MsacEvaluatorConfig(threshold=1.0),
+        ).run(line_scene.points)
 
 
 def test_all_degenerate_samples_is_a_runtime_error() -> None:
@@ -225,9 +332,15 @@ def test_parameter_validation() -> None:
             evaluator_config=MsacEvaluatorConfig(threshold=1.0),
             batch_size=0,
         )
+    with pytest.raises(ValueError, match="initial_batch_size"):
+        _ = SACRunner(
+            solver=LineSolver(),
+            residual_calculator=LineResidualCalculator(),
+            evaluator_config=MsacEvaluatorConfig(threshold=1.0),
+            batch_size=8,
+            initial_batch_size=16,
+        )
     with pytest.raises(ValueError, match="confidence"):
         _ = TerminationCriterion(confidence=1.0)
     with pytest.raises(ValueError, match="max_iterations"):
         _ = TerminationCriterion(max_iterations=0)
-    with pytest.raises(ValueError, match="local_iterations"):
-        _ = RefinementParameters(local_iterations=-1)

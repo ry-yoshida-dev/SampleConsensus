@@ -108,9 +108,14 @@ class LineSolver(Solver[Float64Array, Float64Array]):
         return np.column_stack([normal, offset])
 
     @override
-    def solve_weighted(self, rows: Float64Array, weights: Float64Array) -> Float64Array | None:
+    def solve_weighted(
+        self,
+        rows: Float64Array,
+        weights: Float64Array,
+        initial: Float64Array | None = None,
+    ) -> Float64Array | None:
         """
-        Weighted total least squares line.
+        Weighted total least squares line, in closed form.
 
         Parameters
         ----------
@@ -118,6 +123,8 @@ class LineSolver(Solver[Float64Array, Float64Array]):
             Positions with shape ``(N, 2)``.
         weights : Float64Array
             Non-negative weights with shape ``(N,)``.
+        initial : Float64Array | None
+            Current best line. Unused by the closed form.
 
         Returns
         -------

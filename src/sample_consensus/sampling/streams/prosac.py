@@ -36,7 +36,9 @@ class ProsacStream(SampleStream):
     among the ``n`` best (*maximality*). The pool then stops growing: every further
     sample is drawn uniformly from the ``n*`` best rows, so each counts towards
     ``s_n*``, and the run ends once ``s_n* >= k_n*``. A better model may select another
-    ``n*``.
+    ``n*``. Should a better model select no non-random pool after one was fixed, the
+    pool is released to all ``N`` rows rather than resuming its growth, which the
+    samples drawn meanwhile did not follow.
 
     Attributes
     ----------
@@ -51,8 +53,8 @@ class ProsacStream(SampleStream):
     iteration : int
         Number of samples drawn so far.
     fixed_pool_size : int | None
-        ``n*`` once termination has selected a non-random pool, ``None`` while the pool
-        still grows.
+        ``n*`` once termination has selected a non-random pool, ``N`` once such a pool
+        was released, ``None`` while the pool still grows.
     worst_rank_counts : IndexArray
         Number of samples drawn so far whose worst-ranked row has each rank, shape
         ``(N,)``; its cumulative sum is ``s_n``.
@@ -138,10 +140,17 @@ class ProsacStream(SampleStream):
         is_non_random = ranked_inliers >= self.schedule.minimum_inliers
         is_qualified = is_non_random.copy()
         is_qualified[-1] = True
-        selected = int(np.argmin(np.where(is_qualified, missing, np.inf)))
-        self.fixed_pool_size = (
-            self.sample_size + selected if bool(is_non_random[selected]) else None
-        )
+        qualified_missing = np.where(is_qualified, missing, np.inf)
+        selected = int(np.argmin(qualified_missing))
+        if qualified_missing[selected] == np.inf:
+            # No pool can ever confirm the model, so fall back on the full set's bound.
+            selected = int(missing.shape[0] - 1)
+        if bool(is_non_random[selected]):
+            self.fixed_pool_size = self.sample_size + selected
+        elif self.fixed_pool_size is not None:
+            # Samples drawn from a fixed pool did not follow the schedule, so growth
+            # cannot resume where the iteration count says; sample every row instead.
+            self.fixed_pool_size = int(self.ordering.shape[0])
         return max(1, int(min(self.iteration + missing[selected], termination.max_iterations)))
 
     def _progressive_positions(self, count: int) -> IndexArray:

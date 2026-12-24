@@ -11,7 +11,8 @@ class Solver[DataT, ModelT](ABC):
     Computes the parameters of one kind of model from data rows.
 
     A solver turns the caller's data into a ``(N, D)`` block of rows, computes model
-    parameters from minimal samples and from weighted rows, and converts the final
+    parameters from minimal samples and from weighted rows (warm-started from the
+    current best model when there is one), and converts the final
     parameters to the caller's model type. Its counterpart
     :class:`~sample_consensus.ResidualCalculator` measures how far each row lies from
     those parameters; the two must agree on the parameter layout.
@@ -103,16 +104,29 @@ class Solver[DataT, ModelT](ABC):
         """
 
     @abstractmethod
-    def solve_weighted(self, rows: Float64Array, weights: Float64Array) -> Float64Array | None:
+    def solve_weighted(
+        self,
+        rows: Float64Array,
+        weights: Float64Array,
+        initial: Float64Array | None = None,
+    ) -> Float64Array | None:
         """
         Compute one model from weighted rows by least squares.
+
+        The estimation loop passes only rows with positive weight, so ``rows`` may be a
+        subset of the data, as small as a non-minimal sample.
 
         Parameters
         ----------
         rows : Float64Array
             Data rows with shape ``(N, data_dimension)``.
         weights : Float64Array
-            Non-negative weight per row, shape ``(N,)``.
+            Positive weight per row, shape ``(N,)``.
+        initial : Float64Array | None
+            Parameters of the current best model, without the hypothesis axis, for an
+            iterative solver to start from. The loop passes it during local optimisation
+            and the final refinement; ``None`` means no estimate is available. A
+            closed-form solver may ignore it.
 
         Returns
         -------

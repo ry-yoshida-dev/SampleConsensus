@@ -1,5 +1,10 @@
 from array_type import BoolArray, Float64Array, IndexArray
 
+from .local_optimization import (
+    IterativeRefitLocalOptimizer,
+    LocalOptimizer,
+    LoPlusLocalOptimizer,
+)
 from .quality import (
     EvaluatorConfig,
     LmedsEvaluator,
@@ -13,7 +18,6 @@ from .quality import (
     RansacEvaluatorConfig,
     ThresholdEvaluator,
 )
-from .refinement import RefinementParameters
 from .rejection_history import RejectionHistory
 from .residual_calculator import ResidualCalculator
 from .result import ConsensusResult
@@ -22,17 +26,22 @@ from .sampling import ProsacSampler, Sampler, SampleStream, UniformSampler
 from .solver import Solver
 from .special import ChiDistribution, IncompleteGamma, UniformGridFunction
 from .termination import TerminationCriterion
+from .verification import ExhaustiveVerifier, SprtVerifier, VerificationRun, Verifier
 
 __all__ = [
     "BoolArray",
     "ChiDistribution",
     "ConsensusResult",
     "EvaluatorConfig",
+    "ExhaustiveVerifier",
     "Float64Array",
     "IncompleteGamma",
     "IndexArray",
+    "IterativeRefitLocalOptimizer",
     "LmedsEvaluator",
     "LmedsEvaluatorConfig",
+    "LoPlusLocalOptimizer",
+    "LocalOptimizer",
     "MagsacEvaluator",
     "MagsacEvaluatorConfig",
     "ModelEvaluator",
@@ -41,15 +50,17 @@ __all__ = [
     "ProsacSampler",
     "RansacEvaluator",
     "RansacEvaluatorConfig",
-    "RefinementParameters",
     "RejectionHistory",
     "ResidualCalculator",
     "SACRunner",
     "SampleStream",
     "Sampler",
     "Solver",
+    "SprtVerifier",
     "TerminationCriterion",
     "ThresholdEvaluator",
     "UniformGridFunction",
     "UniformSampler",
+    "VerificationRun",
+    "Verifier",
 ]

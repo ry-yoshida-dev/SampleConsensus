@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import override
 
@@ -7,10 +8,15 @@ import numpy as np
 from array_type import Float64Array
 
 from ..special import ChiDistribution, IncompleteGamma, UniformGridFunction
+from ..special.incomplete_gamma import EULER_GAMMA
 from .threshold_evaluator import ThresholdEvaluator
 
 NOISE_QUANTILE = 0.99
 TABLE_SIZE = 4097
+# Table steps near zero over which the weight with one degree of freedom is split into
+# a smooth tabulated part and its logarithm; beyond them linear interpolation of the
+# whole weight errs below 1e-6.
+NEAR_WEIGHT_STEPS = 128
 
 
 @dataclass(frozen=True, eq=False)
@@ -43,9 +49,12 @@ class MagsacEvaluator(ThresholdEvaluator):
     loss computed for every hypothesis against every row. Both functions are therefore
     tabulated once on a uniform grid of residuals and interpolated by direct indexing
     (:class:`~sample_consensus.UniformGridFunction`). As functions of ``r`` rather than
-    ``u`` they are smooth down to zero, so the interpolation error stays below ``1e-6``,
-    except for the weight with one degree of freedom over the first few percent of the
-    range, whose logarithmic growth it follows to about ``1e-4``. The exact values
+    ``u`` they are smooth down to zero, so the interpolation error stays below ``1e-6``.
+    The one exception, the logarithmic weight with one degree of freedom, is split over
+    the first ``NEAR_WEIGHT_STEPS`` table steps, where interpolation would err more:
+    ``E1(u) = -log u + (E1(u) + log u)`` with a second term smooth in ``r``, so a near
+    table holds the weight plus ``log_weight_slope * log r`` and :meth:`weights` takes
+    the logarithm back off, on the few rows a model fits that closely. The exact values
     remain available through :meth:`exact_loss` and :meth:`exact_weights`.
 
     Attributes
@@ -67,6 +76,12 @@ class MagsacEvaluator(ThresholdEvaluator):
         Tabulated per-row loss, derived.
     weight_function : UniformGridFunction
         Tabulated weight, derived.
+    log_weight_slope : float
+        Coefficient of ``-log r`` in the weight: positive for ``nu = 1``, zero
+        otherwise, derived.
+    near_weight_function : UniformGridFunction | None
+        Tabulated weight plus ``log_weight_slope * log r`` over the first
+        ``NEAR_WEIGHT_STEPS`` table steps for ``nu = 1``, ``None`` otherwise, derived.
     """
 
     maximum_threshold: float
@@ -75,6 +90,8 @@ class MagsacEvaluator(ThresholdEvaluator):
     weight_floor: float = field(init=False)
     loss_function: UniformGridFunction = field(init=False, repr=False)
     weight_function: UniformGridFunction = field(init=False, repr=False)
+    log_weight_slope: float = field(init=False, repr=False)
+    near_weight_function: UniformGridFunction | None = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.maximum_threshold < self.threshold:
@@ -100,6 +117,25 @@ class MagsacEvaluator(ThresholdEvaluator):
             "weight_function",
             UniformGridFunction.tabulate(self.exact_weights, self.maximum_threshold, TABLE_SIZE),
         )
+        slope = 0.0
+        near_function: UniformGridFunction | None = None
+        if self.order == 0.0:
+            # w = (E1(u) - E1(U)) / P with u = r^2 / (2 sigma^2), so w + (2 / P) log r is
+            # (E1(u) + log u + log(2 sigma^2) - E1(U)) / P, smooth down to r = 0.
+            bound = self._upper_gamma(self.truncation)
+            peak = self._upper_gamma(float(self._normalized_square(np.array(floor))))
+            slope = 2.0 / (peak - bound)
+            offset = (math.log(2.0 * self.maximum_sigma**2) - bound) / (peak - bound)
+            near_end = NEAR_WEIGHT_STEPS * self.maximum_threshold / (TABLE_SIZE - 1)
+            near_function = UniformGridFunction.tabulate(
+                lambda residuals: (
+                    offset + self._smooth_exponential_integral(residuals) * (0.5 * slope)
+                ),
+                near_end,
+                NEAR_WEIGHT_STEPS + 1,
+            )
+        object.__setattr__(self, "log_weight_slope", slope)
+        object.__setattr__(self, "near_weight_function", near_function)
 
     @property
     def order(self) -> float:
@@ -164,7 +200,16 @@ class MagsacEvaluator(ThresholdEvaluator):
             Weights in ``[0, 1]``, one at zero residual and zero beyond
             ``maximum_threshold``.
         """
-        return self.weight_function(residuals)
+        weights = self.weight_function(residuals)
+        if self.near_weight_function is not None:
+            is_near = residuals < self.near_weight_function.end
+            near = residuals[is_near]
+            weights[is_near] = np.minimum(
+                self.near_weight_function(near)
+                - self.log_weight_slope * np.log(np.maximum(near, self.weight_floor)),
+                1.0,
+            )
+        return weights
 
     def exact_loss(self, residuals: Float64Array) -> Float64Array:
         """
@@ -238,6 +283,27 @@ class MagsacEvaluator(ThresholdEvaluator):
         """
         scaled = np.asarray(residuals, dtype=np.float64) / self.maximum_sigma
         return 0.5 * scaled * scaled
+
+    def _smooth_exponential_integral(self, residuals: Float64Array) -> Float64Array:
+        """
+        ``E1(u) + log u``, the smooth part of the exponential integral, at ``u(r)``.
+
+        Parameters
+        ----------
+        residuals : Float64Array
+            Non-negative residuals of any shape.
+
+        Returns
+        -------
+        Float64Array
+            ``E1(u) + log u``, ``-gamma`` at zero residual.
+        """
+        normalized = self._normalized_square(residuals)
+        values = np.full_like(normalized, -EULER_GAMMA)
+        is_positive = normalized > 0.0
+        positive = normalized[is_positive]
+        values[is_positive] = IncompleteGamma.upper(0.0, positive) + np.log(positive)
+        return values
 
     def _upper_gamma(self, value: float) -> float:
         """

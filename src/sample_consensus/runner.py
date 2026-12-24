@@ -4,19 +4,25 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
-from array_type import Float64Array
 
 from .candidate import Candidate
+from .fitting_problem import FittingProblem
+from .local_optimization import (
+    IterativeRefitLocalOptimizer,
+    LocalOptimizer,
+    LoPlusLocalOptimizer,
+)
 from .quality import EvaluatorConfig, ModelEvaluator
-from .refinement import RefinementParameters
-from .rejection_history import RejectionHistory
 from .residual_calculator import ResidualCalculator
 from .result import ConsensusResult
 from .sampling import Sampler, UniformSampler
 from .solver import Solver
 from .termination import TerminationCriterion
+from .verification import SprtVerifier, Verifier
 
-RESIDUAL_BUDGET = 1 << 22
+DEFAULT_BATCH_SIZE = 64
+DEFAULT_INITIAL_BATCH_SIZE = 4
+DEFAULT_FINAL_ITERATIONS = 10
 
 
 @dataclass(frozen=True, eq=False)
@@ -30,17 +36,21 @@ class SACRunner[DataT, ModelT]:
     - ``residual_calculator`` — how far a row lies from a model;
     - ``evaluator_config`` — how residuals rank models (RANSAC, MSAC, LMedS, MAGSAC++);
     - ``sampler`` — which rows form each minimal sample (uniform, PROSAC);
-    - ``termination`` and ``refinement`` — when to stop, and how much to polish.
+    - ``verifier`` — how hypotheses are checked against the rows (exhaustive, SPRT);
+    - ``local_optimizer`` and ``final_optimizer`` — how a new best model and the
+      winner are polished (LO+, iterative re-fit);
+    - ``termination`` — when to stop.
 
     ``solver`` and ``residual_calculator`` must agree on the parameter layout; every
-    other combination works. MAGSAC++ with PROSAC sampling is one constructor call, for
-    any model.
+    other combination works. MAGSAC++ with PROSAC sampling and SPRT verification is one
+    constructor call, for any model.
 
-    Hypotheses are generated ``batch_size`` samples at a time: one batch is screened,
-    solved and evaluated with stacked NumPy operations, and the termination bound is
-    updated between batches. The run may therefore draw up to ``batch_size - 1`` more
-    samples than the bound strictly requires, in exchange for not paying Python's call
-    overhead once per sample.
+    Hypotheses are generated a batch of samples at a time: one batch is screened,
+    solved and verified with stacked NumPy operations, and the termination bound is
+    updated between batches. Batches start at ``initial_batch_size`` samples and
+    double up to ``batch_size``, so easy data stops after a handful of samples while
+    hard data pays Python's call overhead once per many samples. The run may draw up to
+    one batch more than the bound strictly requires.
 
     A runner is immutable and holds no per-run state, so one instance can be reused
     across calls and threads.
@@ -55,14 +65,21 @@ class SACRunner[DataT, ModelT]:
         Rule ranking models and classifying rows.
     sampler : Sampler
         Strategy choosing minimal samples.
+    verifier : Verifier
+        Strategy checking hypotheses against the rows.
+    local_optimizer : LocalOptimizer
+        Polishes every new best model while sampling.
+    final_optimizer : LocalOptimizer
+        Polishes the winning model after sampling.
     termination : TerminationCriterion
         Confidence target and iteration cap.
-    refinement : RefinementParameters
-        Local optimisation and final re-fit budgets.
     batch_size : int
-        Number of minimal samples processed together.
+        Largest number of minimal samples processed together.
+    initial_batch_size : int
+        Number of samples in the first batch, at most ``batch_size``.
     seed : int | None
-        Seed for the sampler's random generator. A fixed seed makes every call to
+        Seed for the random generator behind sampling, the row order of sequential
+        verification and local optimisation. A fixed seed makes every call to
         :meth:`run` on the same data return the same result.
     """
 
@@ -70,14 +87,24 @@ class SACRunner[DataT, ModelT]:
     residual_calculator: ResidualCalculator
     evaluator_config: EvaluatorConfig
     sampler: Sampler = field(default_factory=UniformSampler)
+    verifier: Verifier = field(default_factory=SprtVerifier)
+    local_optimizer: LocalOptimizer = field(default_factory=LoPlusLocalOptimizer)
+    final_optimizer: LocalOptimizer = field(
+        default_factory=lambda: IterativeRefitLocalOptimizer(iterations=DEFAULT_FINAL_ITERATIONS)
+    )
     termination: TerminationCriterion = field(default_factory=TerminationCriterion)
-    refinement: RefinementParameters = field(default_factory=RefinementParameters)
-    batch_size: int = 64
+    batch_size: int = DEFAULT_BATCH_SIZE
+    initial_batch_size: int = DEFAULT_INITIAL_BATCH_SIZE
     seed: int | None = None
 
     def __post_init__(self) -> None:
         if self.batch_size < 1:
             raise ValueError(f"batch_size must be at least 1, got {self.batch_size}")
+        if not 1 <= self.initial_batch_size <= self.batch_size:
+            raise ValueError(
+                f"initial_batch_size must lie between 1 and batch_size {self.batch_size}, "
+                + f"got {self.initial_batch_size}"
+            )
 
     @cached_property
     def evaluator(self) -> ModelEvaluator:
@@ -110,38 +137,64 @@ class SACRunner[DataT, ModelT]:
         Raises
         ------
         ValueError
-            If the data is invalid or has fewer rows than a minimal sample.
+            If the data is invalid, has fewer rows than a minimal sample, or the solver
+            lays it out in rows of the wrong width.
         RuntimeError
             If no sample produced a model, which happens when the solver screened out
             or failed to solve every sample drawn.
         """
         rows = self.solver.to_rows(data)
+        if rows.ndim != 2 or rows.shape[1] != self.solver.data_dimension:
+            raise ValueError(
+                f"the solver laid the data out as {rows.shape}, expected rows of "
+                + f"{self.solver.data_dimension} columns"
+            )
         data_count = int(rows.shape[0])
         sample_size = self.solver.sample_size
         if data_count < sample_size:
             raise ValueError(f"fitting needs at least {sample_size} rows, got {data_count}")
-        stream = self.sampler.start(data_count, sample_size, np.random.default_rng(self.seed))
+        problem = FittingProblem(self.solver, self.residual_calculator, self.evaluator, rows)
+        generator = np.random.default_rng(self.seed)
+        stream = self.sampler.start(data_count, sample_size, generator)
+        verification = self.verifier.start(problem, generator)
         best: Candidate | None = None
+        is_inlier = np.zeros(data_count, dtype=np.bool_)
+        tested_inlier_count = 0
+        planned_design_count = verification.design_count
         required = self.termination.max_iterations
         iteration = 0
+        batch = self.initial_batch_size
         while iteration < required:
-            batch = min(self.batch_size, required - iteration)
-            iteration += batch
-            candidate = self._best_of_batch(rows[stream.sample(batch)], rows)
-            if candidate is None or (best is not None and candidate.loss >= best.loss):
-                continue
-            best = self._refine(candidate, rows, self.refinement.local_iterations)
-            required = stream.update(
-                self.evaluator.classify(best.residuals),
-                self.termination,
-                RejectionHistory.none(),
-            )
+            count = min(batch, required - iteration)
+            iteration += count
+            batch = min(2 * batch, self.batch_size)
+            parameters = problem.hypotheses(rows[stream.sample(count)])
+            candidate = verification.verify(parameters, count, best)
+            is_improved = candidate is not None
+            if candidate is not None:
+                # The verifier's guarantee concerns models drawn from minimal samples, so it
+                # is designed for the candidate's inlier count, not the optimized model's.
+                tested_inlier_count = int(
+                    np.count_nonzero(self.evaluator.classify(candidate.residuals))
+                )
+                verification.observe_best(tested_inlier_count)
+                best = self.local_optimizer.optimize(candidate, problem, generator)
+                is_inlier = self.evaluator.classify(best.residuals)
+            if best is not None and (
+                is_improved or verification.design_count != planned_design_count
+            ):
+                planned_design_count = verification.design_count
+                required = stream.update(
+                    is_inlier,
+                    self.termination,
+                    verification.rejection_history(tested_inlier_count),
+                )
         if best is None:
             raise RuntimeError(
                 f"no model could be fitted from {iteration} samples of {data_count} rows; "
                 + "every sample was degenerate"
             )
-        best = self._refine(best, rows, self.refinement.final_iterations)
+        best = self.final_optimizer.optimize(best, problem, generator)
         return ConsensusResult(
             model=self.solver.to_model(best.parameters),
             is_inlier=self.evaluator.classify(best.residuals),
@@ -149,75 +202,3 @@ class SACRunner[DataT, ModelT]:
             loss=best.loss,
             iteration_count=iteration,
         )
-
-    def _best_of_batch(self, samples: Float64Array, rows: Float64Array) -> Candidate | None:
-        """
-        Screen, solve and evaluate one batch of samples, keeping its best hypothesis.
-
-        Residuals are evaluated in chunks of hypotheses so that a batch never holds
-        more than about four million of them at once, whatever the number of rows.
-
-        Parameters
-        ----------
-        samples : Float64Array
-            Minimal samples with shape ``(B, sample_size, data_dimension)``.
-        rows : Float64Array
-            All data rows, shape ``(N, data_dimension)``.
-
-        Returns
-        -------
-        Candidate | None
-            Lowest-loss hypothesis of the batch, or ``None`` if it produced none.
-        """
-        is_valid = self.solver.screen_samples(samples)
-        if not bool(np.any(is_valid)):
-            return None
-        parameters = self.solver.solve_minimal(samples[is_valid])
-        is_finite = np.all(np.isfinite(parameters), axis=tuple(range(1, parameters.ndim)))
-        parameters = parameters[is_finite]
-        best: Candidate | None = None
-        chunk = max(1, RESIDUAL_BUDGET // int(rows.shape[0]))
-        for start in range(0, int(parameters.shape[0]), chunk):
-            residuals = self.residual_calculator.calculate(parameters[start : start + chunk], rows)
-            losses = self.evaluator.loss(residuals)
-            winner = int(np.argmin(losses))
-            if best is None or float(losses[winner]) < best.loss:
-                best = Candidate(
-                    parameters=parameters[start + winner],
-                    residuals=residuals[winner],
-                    loss=float(losses[winner]),
-                )
-        return best
-
-    def _refine(self, candidate: Candidate, rows: Float64Array, iterations: int) -> Candidate:
-        """
-        Re-fit a hypothesis to the evaluator's weights while the loss does not increase.
-
-        Parameters
-        ----------
-        candidate : Candidate
-            Hypothesis to start from.
-        rows : Float64Array
-            All data rows, shape ``(N, data_dimension)``.
-        iterations : int
-            Maximum number of re-fits.
-
-        Returns
-        -------
-        Candidate
-            The refined hypothesis, never worse than ``candidate``.
-        """
-        best = candidate
-        for _ in range(iterations):
-            parameters = self.solver.solve_weighted(rows, self.evaluator.weights(best.residuals))
-            if parameters is None or not bool(np.all(np.isfinite(parameters))):
-                break
-            residuals = self.residual_calculator.calculate(parameters[np.newaxis], rows)[0]
-            loss = float(self.evaluator.loss(residuals[np.newaxis])[0])
-            if loss > best.loss:
-                break
-            is_improved = loss < best.loss
-            best = Candidate(parameters=parameters, residuals=residuals, loss=loss)
-            if not is_improved:
-                break
-        return best

@@ -15,12 +15,12 @@ class ThresholdEvaluator(ModelEvaluator, ABC):
     """
     An evaluator with a fixed inlier threshold and a loss summed over rows.
 
-    The loss of a model must be ``sum_i rho(r_i)`` with ``0 <= rho <= 1``, ``rho``
-    costing an outlier exactly one, and a row is an inlier when its residual is within
-    ``threshold``. Both properties make a model verifiable row by row: :meth:`loss` of a
-    block of rows is a partial sum and a lower bound of the whole loss, so a hypothesis
-    can be dropped as
-    soon as it reaches the best loss, and each row's inlier decision is the observation
+    The loss of a model must be ``sum_i rho(r_i)`` with ``0 <= rho <= 1`` and
+    ``rho = 1`` beyond some residual no smaller than ``threshold``, and a row is an
+    inlier when its residual is within ``threshold``. Both properties make a model
+    verifiable row by row: :meth:`loss` of a block of rows is a partial sum and a lower
+    bound of the whole loss, so a hypothesis can be dropped as soon as it reaches the
+    best loss, and each row's inlier decision is the observation
     Wald's sequential test consumes. RANSAC, MSAC and MAGSAC++ have both; LMedS, whose
     loss is a median and whose threshold depends on the model, has neither.
 

@@ -86,13 +86,8 @@ def test_magsac_tables_match_the_exact_functions(degrees: int) -> None:
     np.testing.assert_allclose(
         evaluator.loss(residuals[:, np.newaxis]), evaluator.exact_loss(residuals), atol=1e-6
     )
-    # One degree of freedom has a logarithmic weight near zero, which linear
-    # interpolation follows to about 1e-4 over the first few percent of the range.
-    is_smooth = residuals >= (0.1 if degrees == 1 else 0.0)
     np.testing.assert_allclose(
-        evaluator.weights(residuals)[is_smooth],
-        evaluator.exact_weights(residuals)[is_smooth],
-        atol=1e-6,
+        evaluator.weights(residuals), evaluator.exact_weights(residuals), atol=1e-6
     )
 
 

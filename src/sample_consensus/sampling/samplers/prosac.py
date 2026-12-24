@@ -61,7 +61,9 @@ class ProsacSampler(Sampler):
             if not 0.0 < probability < 0.5:
                 raise ValueError(f"{name} must lie strictly between 0 and 0.5, got {probability}")
         if self.ordering is not None:
-            ordering = np.ascontiguousarray(self.ordering, dtype=np.intp).reshape(-1)
+            # A private read-only copy, so the caller's later edits cannot reach it.
+            ordering = np.array(self.ordering, dtype=np.intp, copy=True).reshape(-1)
+            ordering.setflags(write=False)
             object.__setattr__(self, "ordering", ordering)
 
     @override
