@@ -7,8 +7,10 @@ from sample_consensus import (
     LmedsEvaluator,
     MagsacEvaluator,
     MagsacEvaluatorConfig,
+    MagsacKernel,
     MsacEvaluatorConfig,
     RansacEvaluatorConfig,
+    UniformGridFunction,
 )
 
 RESIDUALS = np.array([[0.0, 1.0, 2.0, 3.0, 4.0, np.inf], [0.5, 0.5, 0.5, 9.0, 9.0, 9.0]])
@@ -89,6 +91,86 @@ def test_magsac_tables_match_the_exact_functions(degrees: int) -> None:
     np.testing.assert_allclose(
         evaluator.weights(residuals), evaluator.exact_weights(residuals), atol=1e-6
     )
+
+
+@pytest.mark.parametrize("maximum_threshold", [0.004, 3.0, 250.0])
+@pytest.mark.parametrize("degrees", [1, 2, 3, 4, 6])
+def test_magsac_rescaled_tables_match_tables_built_at_the_threshold(
+    degrees: int, maximum_threshold: float
+) -> None:
+    # Tabulating the exact functions over the evaluator's own residual range is what
+    # binding did before the kernel was shared; rescaling must reproduce it.
+    evaluator = MagsacEvaluator(
+        threshold=maximum_threshold / 3.0,
+        maximum_threshold=maximum_threshold,
+        degrees_of_freedom=degrees,
+    )
+    node_count = evaluator.loss_function.values.shape[0]
+    direct_loss = UniformGridFunction.tabulate(evaluator.exact_loss, maximum_threshold, node_count)
+    direct_weights = UniformGridFunction.tabulate(
+        evaluator.exact_weights, maximum_threshold, node_count
+    )
+    residuals = np.linspace(0.0, 1.2 * maximum_threshold, 30_001)
+    np.testing.assert_allclose(
+        evaluator.loss(residuals[:, np.newaxis]), direct_loss(residuals), rtol=0.0, atol=1e-13
+    )
+    np.testing.assert_allclose(
+        evaluator.weight_function(residuals), direct_weights(residuals), rtol=0.0, atol=1e-13
+    )
+    np.testing.assert_allclose(
+        evaluator.weights(residuals), evaluator.exact_weights(residuals), rtol=0.0, atol=1e-6
+    )
+
+
+@pytest.mark.parametrize("degrees", [1, 2, 4])
+def test_magsac_loss_and_weights_depend_on_the_residual_relative_to_the_maximum(
+    degrees: int,
+) -> None:
+    unit = MagsacEvaluator(threshold=0.5, maximum_threshold=1.0, degrees_of_freedom=degrees)
+    wide = MagsacEvaluator(threshold=40.0, maximum_threshold=120.0, degrees_of_freedom=degrees)
+    generator = np.random.default_rng(0)
+    normalized = np.concatenate(
+        [[0.0, 1e-9, unit.weight_floor, 1.0, np.inf], generator.uniform(0.0, 1.3, 5000)]
+    )
+    normalized = np.concatenate([normalized, generator.uniform(0.0, 0.04, 2000)])
+    np.testing.assert_allclose(
+        wide.loss(120.0 * normalized[:, np.newaxis]),
+        unit.loss(normalized[:, np.newaxis]),
+        rtol=1e-12,
+        atol=1e-14,
+    )
+    np.testing.assert_allclose(
+        wide.weights(120.0 * normalized), unit.weights(normalized), rtol=1e-12, atol=1e-14
+    )
+    assert wide.weight_floor == pytest.approx(120.0 * unit.weight_floor, rel=1e-15)
+    assert wide.maximum_sigma == pytest.approx(120.0 * unit.maximum_sigma, rel=1e-15)
+
+
+def test_magsac_kernel_is_tabulated_once_per_degree_of_freedom_and_shared() -> None:
+    narrow = MagsacEvaluatorConfig(threshold=0.7).bind(4, 2)
+    wide = MagsacEvaluatorConfig(threshold=9.0, marginalization_factor=5.0).bind(7, 2)
+    assert isinstance(narrow, MagsacEvaluator)
+    assert isinstance(wide, MagsacEvaluator)
+    assert narrow.kernel is wide.kernel is MagsacKernel.of(2)
+    assert MagsacKernel.of(3) is not MagsacKernel.of(2)
+    assert narrow.loss_function.values is wide.loss_function.values
+    assert not narrow.kernel.loss_function.values.flags.writeable
+    assert not narrow.kernel.weight_function.values.flags.writeable
+    assert narrow.loss_function.end == pytest.approx(2.1)
+    assert wide.loss_function.end == pytest.approx(45.0)
+    with pytest.raises(ValueError, match="degree of freedom"):
+        _ = MagsacKernel.of(0)
+
+
+def test_magsac_kernel_near_table_exists_only_for_one_degree_of_freedom() -> None:
+    kernel = MagsacKernel.of(1)
+    assert kernel.near_weight_function is not None
+    assert kernel.log_weight_slope > 0.0
+    assert kernel.weight_floor > 0.0
+    assert MagsacKernel.of(2).near_weight_function is None
+    assert MagsacKernel.of(2).log_weight_slope == 0.0
+    np.testing.assert_allclose(kernel.exact_loss(np.array([0.0, 1.0, 2.0])), [0.0, 1.0, 1.0])
+    np.testing.assert_allclose(kernel.exact_weights(np.array([0.0, 1.0])), [1.0, 0.0])
 
 
 def test_magsac_with_one_degree_of_freedom_clips_its_weight_at_the_floor() -> None:

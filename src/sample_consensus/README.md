@@ -20,4 +20,4 @@ The estimation loop and the small value types around it: `SACRunner`, its `Conse
 | [`sampling/`](./sampling/README.md) | Uniform and PROSAC sampling, and the termination bounds they imply |
 | [`verification/`](./verification/README.md) | Exhaustive and SPRT verification of hypotheses |
 | [`local_optimization/`](./local_optimization/README.md) | LO+ and iterative re-fitting of the best model |
-| [`special/`](./special/README.md) | Incomplete gamma functions, the chi distribution and uniform-grid tables |
+| [`special/`](./special/README.md) | Incomplete gamma functions, the chi distribution, the MAGSAC++ kernel and uniform-grid tables |

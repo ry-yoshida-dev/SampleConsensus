@@ -102,6 +102,23 @@ def test_grid_function_row_sums_agree_on_sparse_and_dense_blocks() -> None:
         )
 
 
+def test_rescaled_grid_function_stretches_the_argument_and_shares_its_table() -> None:
+    function = UniformGridFunction.tabulate(np.sqrt, end=1.0, node_count=65)
+    rescaled = function.rescaled(250.0)
+    arguments = np.array([0.0, 1.3, 77.7, 249.9, 250.0, 400.0, np.inf])
+    np.testing.assert_allclose(rescaled(arguments), function(arguments / 250.0), rtol=1e-14)
+    assert rescaled.end == 250.0
+    assert function.end == 1.0
+    assert rescaled.values is function.values
+    assert rescaled.slopes is function.slopes
+    blocks = np.array([[0.5, 300.0, 12.0], [np.inf, 250.0, 0.0]])
+    np.testing.assert_allclose(rescaled.row_sums(blocks), function.row_sums(blocks / 250.0))
+    with pytest.raises(ValueError, match="end"):
+        _ = function.rescaled(0.0)
+    with pytest.raises(ValueError, match="end"):
+        _ = function.rescaled(math.inf)
+
+
 def test_grid_function_validation() -> None:
     with pytest.raises(ValueError, match="node_count"):
         _ = UniformGridFunction.tabulate(np.sqrt, end=1.0, node_count=1)

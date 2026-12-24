@@ -83,7 +83,8 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
         Returns
         -------
         ModelEvaluator
-            Marginalising evaluator with its loss table built.
+            Marginalising evaluator, its tables rescaled from the kernel shared per
+            ``degrees_of_freedom`` in microseconds.
 
         Raises
         ------

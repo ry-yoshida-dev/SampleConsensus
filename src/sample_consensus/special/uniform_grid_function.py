@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -89,6 +90,38 @@ class UniformGridFunction:
         if node_count < 2:
             raise ValueError(f"node_count must be at least 2, got {node_count}")
         return cls(values=function(np.linspace(0.0, end, node_count)), end=end)
+
+    def rescaled(self, end: float) -> UniformGridFunction:
+        """
+        The same node values on a grid stretched or shrunk to end at ``end``.
+
+        The result is ``x -> self(x * self.end / end)``. It shares the read-only node
+        values and slopes with this function, so rescaling costs a few microseconds
+        whatever the table size, and evaluating the result costs exactly what evaluating
+        this function does: the scale is folded into the inverse step.
+
+        Parameters
+        ----------
+        end : float
+            Position of the last node of the result, positive and finite.
+
+        Returns
+        -------
+        UniformGridFunction
+            The rescaled function.
+
+        Raises
+        ------
+        ValueError
+            If ``end`` is not positive and finite.
+        """
+        if not (math.isfinite(end) and end > 0.0):
+            raise ValueError(f"end must be positive and finite, got {end}")
+        # A shallow copy skips __post_init__, which would copy and difference the table.
+        rescaled = copy.copy(self)
+        object.__setattr__(rescaled, "end", end)
+        object.__setattr__(rescaled, "inverse_step", (self.values.shape[0] - 1) / end)
+        return rescaled
 
     def __call__(self, arguments: Float64Array) -> Float64Array:
         """

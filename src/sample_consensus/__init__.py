@@ -24,7 +24,7 @@ from .result import ConsensusResult
 from .runner import SACRunner
 from .sampling import ProsacSampler, Sampler, SampleStream, UniformSampler
 from .solver import Solver
-from .special import ChiDistribution, IncompleteGamma, UniformGridFunction
+from .special import ChiDistribution, IncompleteGamma, MagsacKernel, UniformGridFunction
 from .termination import TerminationCriterion
 from .verification import ExhaustiveVerifier, SprtVerifier, VerificationRun, Verifier
 
@@ -44,6 +44,7 @@ __all__ = [
     "LocalOptimizer",
     "MagsacEvaluator",
     "MagsacEvaluatorConfig",
+    "MagsacKernel",
     "ModelEvaluator",
     "MsacEvaluator",
     "MsacEvaluatorConfig",
