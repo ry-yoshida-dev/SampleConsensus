@@ -22,4 +22,4 @@ Pytest suite. The package implements no model, so the suite brings its own line 
 | [`test_quality.py`](./test_quality.py) | RANSAC, MSAC, LMedS and MAGSAC++ losses, masks and weights |
 | [`test_verification.py`](./test_verification.py) | Exhaustive and SPRT verification and the SPRT design |
 | [`test_local_optimization.py`](./test_local_optimization.py) | LO+ and iterative re-fitting |
-| [`test_runner.py`](./test_runner.py) | End-to-end fitting, reproducibility, batching, termination, refinement and errors |
+| [`test_runner.py`](./test_runner.py) | End-to-end fitting, reproducibility, batching, termination, refinement, errors and non-raising runs |

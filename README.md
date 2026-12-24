@@ -97,4 +97,6 @@ print(result)  # ConsensusResult(model=ndarray, inliers=2194/20000, ratio=0.110,
 result.model  # the line, (a, b, c) with a unit normal
 result.is_inlier  # (N,) bool, aligned with the input rows
 result.residuals  # (N,) residuals in the data's units
+
+runner.try_run(np.ones((50, 2)))  # None: every sample was degenerate; run() raises RuntimeError
 ```

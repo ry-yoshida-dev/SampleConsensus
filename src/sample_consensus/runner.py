@@ -124,6 +124,9 @@ class SACRunner[DataT, ModelT]:
         """
         Fit the model to the data, ignoring the rows no single model explains.
 
+        Use :meth:`try_run` instead when data on which every sample is degenerate is an
+        expected outcome rather than an error.
+
         Parameters
         ----------
         data : DataT
@@ -142,6 +145,42 @@ class SACRunner[DataT, ModelT]:
         RuntimeError
             If no sample produced a model, which happens when the solver screened out
             or failed to solve every sample drawn.
+        """
+        result = self.try_run(data)
+        if result is None:
+            # Without a model the sample bound never drops, so every allowed sample was drawn.
+            raise RuntimeError(
+                f"no model could be fitted from {self.termination.max_iterations} samples of "
+                + f"{self.solver.to_rows(data).shape[0]} rows; every sample was degenerate"
+            )
+        return result
+
+    def try_run(self, data: DataT) -> ConsensusResult[ModelT] | None:
+        """
+        Fit the model to the data, or report that no sample produced a model.
+
+        Identical to :meth:`run`, draws included, except that data on which the solver
+        screens out or fails to solve every sample drawn yields ``None`` instead of an
+        error. Such data is a normal outcome for callers fitting many small or
+        near-degenerate subsets, such as the image pairs of a view graph, which can then
+        branch on the result without catching exceptions.
+
+        Parameters
+        ----------
+        data : DataT
+            Data in the solver's own type.
+
+        Returns
+        -------
+        ConsensusResult[ModelT] | None
+            Best model, inlier mask and residuals aligned with the input rows, or
+            ``None`` when every sample was degenerate.
+
+        Raises
+        ------
+        ValueError
+            If the data is invalid, has fewer rows than a minimal sample, or the solver
+            lays it out in rows of the wrong width.
         """
         rows = self.solver.to_rows(data)
         if rows.ndim != 2 or rows.shape[1] != self.solver.data_dimension:
@@ -190,10 +229,7 @@ class SACRunner[DataT, ModelT]:
                     verification.rejection_history(tested_inlier_count),
                 )
         if best is None:
-            raise RuntimeError(
-                f"no model could be fitted from {iteration} samples of {data_count} rows; "
-                + "every sample was degenerate"
-            )
+            return None
         best = self.final_optimizer.optimize(best, problem, generator)
         return ConsensusResult(
             model=self.solver.to_model(best.parameters),

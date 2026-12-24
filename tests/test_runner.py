@@ -324,6 +324,56 @@ def test_samples_without_solutions_is_a_runtime_error(line_scene: LineScene) -> 
         _ = runner.run(line_scene.points)
 
 
+def test_try_run_reports_all_degenerate_samples_as_none(line_scene: LineScene) -> None:
+    termination = TerminationCriterion(max_iterations=200)
+    degenerate = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.0),
+        termination=termination,
+    )
+    solutionless = SACRunner(
+        solver=SolutionlessLineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.0),
+        termination=termination,
+    )
+    assert degenerate.try_run(np.ones((50, 2))) is None
+    assert solutionless.try_run(line_scene.points) is None
+    with pytest.raises(RuntimeError, match="from 200 samples of 50 rows"):
+        _ = degenerate.run(np.ones((50, 2)))
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=CONFIG_IDS)
+def test_try_run_matches_run_when_a_model_is_found(
+    line_scene: LineScene, config: EvaluatorConfig
+) -> None:
+    runner = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=config,
+        seed=3,
+    )
+    expected = runner.run(line_scene.points)
+    result = runner.try_run(line_scene.points)
+    assert result is not None
+    np.testing.assert_array_equal(result.model, expected.model)
+    np.testing.assert_array_equal(result.is_inlier, expected.is_inlier)
+    np.testing.assert_array_equal(result.residuals, expected.residuals)
+    assert result.loss == expected.loss
+    assert result.iteration_count == expected.iteration_count
+
+
+def test_try_run_still_rejects_invalid_data() -> None:
+    runner = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.0),
+    )
+    with pytest.raises(ValueError, match="at least 2 rows"):
+        _ = runner.try_run(np.ones((1, 2)))
+
+
 def test_parameter_validation() -> None:
     with pytest.raises(ValueError, match="batch_size"):
         _ = SACRunner(
