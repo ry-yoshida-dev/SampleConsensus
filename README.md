@@ -12,6 +12,8 @@ SampleConsensus is the robust-estimation loop of sample consensus in pure NumPy,
 | `LocalOptimizer` (`local_optimizer`) | `LoPlusLocalOptimizer` (LO+), `IterativeRefitLocalOptimizer` |
 | `LocalOptimizer` (`final_optimizer`) | `IterativeRefitLocalOptimizer`, `LoPlusLocalOptimizer` |
 
+Libraries that let their callers choose the rule and the sampler take `ConsensusEvaluator` and `ConsensusSampling`, whose `build` returns the default configuration of each choice.
+
 ## Installation
 
 Python 3.12 or newer.

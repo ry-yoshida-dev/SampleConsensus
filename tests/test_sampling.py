@@ -5,7 +5,13 @@ import math
 import numpy as np
 import pytest
 
-from sample_consensus import ProsacSampler, RejectionHistory, TerminationCriterion, UniformSampler
+from sample_consensus import (
+    ConsensusSampling,
+    ProsacSampler,
+    RejectionHistory,
+    TerminationCriterion,
+    UniformSampler,
+)
 from sample_consensus.sampling import BinomialTail, ProsacSchedule, ProsacStream
 
 
@@ -207,3 +213,17 @@ def test_uniform_termination_discounts_rejected_good_models() -> None:
         sample_counts=np.array([0], dtype=np.intp), rejection_probabilities=np.array([0.2])
     )
     assert stream.update(is_inlier, criterion, history) > exact
+
+
+def test_consensus_sampling_builds_its_sampler() -> None:
+    assert isinstance(ConsensusSampling.UNIFORM.build(), UniformSampler)
+    assert not ConsensusSampling.UNIFORM.is_ranked
+    ordering = np.array([2, 0, 1], dtype=np.intp)
+    prosac = ConsensusSampling.PROSAC.build(ordering)
+    assert isinstance(prosac, ProsacSampler)
+    assert ConsensusSampling.PROSAC.is_ranked
+    assert prosac.ordering is not None
+    np.testing.assert_array_equal(prosac.ordering, ordering)
+    unordered = ConsensusSampling.PROSAC.build()
+    assert isinstance(unordered, ProsacSampler)
+    assert unordered.ordering is None

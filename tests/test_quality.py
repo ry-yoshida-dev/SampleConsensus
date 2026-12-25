@@ -4,7 +4,10 @@ import numpy as np
 import pytest
 
 from sample_consensus import (
+    ConsensusEvaluator,
+    EvaluatorConfig,
     LmedsEvaluator,
+    LmedsEvaluatorConfig,
     MagsacEvaluator,
     MagsacEvaluatorConfig,
     MagsacKernel,
@@ -231,3 +234,23 @@ def test_magsac_validation() -> None:
         _ = MagsacEvaluatorConfig(threshold=1.0).bind(2, 0)
     with pytest.raises(ValueError, match="below threshold"):
         _ = MagsacEvaluator(threshold=2.0, maximum_threshold=1.0, degrees_of_freedom=4)
+
+
+@pytest.mark.parametrize(
+    ("evaluator", "config_type"),
+    [
+        (ConsensusEvaluator.MAGSAC_PLUS_PLUS, MagsacEvaluatorConfig),
+        (ConsensusEvaluator.MSAC, MsacEvaluatorConfig),
+        (ConsensusEvaluator.RANSAC, RansacEvaluatorConfig),
+        (ConsensusEvaluator.LMEDS, LmedsEvaluatorConfig),
+    ],
+)
+def test_consensus_evaluator_builds_its_configuration(
+    evaluator: ConsensusEvaluator, config_type: type[EvaluatorConfig]
+) -> None:
+    config = evaluator.build(2.5)
+    assert type(config) is config_type
+    assert evaluator.is_threshold_used is (evaluator is not ConsensusEvaluator.LMEDS)
+    if evaluator.is_threshold_used:
+        with pytest.raises(ValueError, match="threshold"):
+            _ = evaluator.build(-1.0)

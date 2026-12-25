@@ -14,6 +14,7 @@ Model evaluators: how the residuals of a model turn into the loss it is ranked b
 | [`evaluator_configs/`](./evaluator_configs/README.md) | The `EvaluatorConfig` of each rule: RANSAC, MSAC, LMedS and MAGSAC++ |
 | [`threshold_evaluators/`](./threshold_evaluators/README.md) | The bound `ThresholdEvaluator` of RANSAC, MSAC and MAGSAC++ |
 | [`lmeds_evaluator.py`](./lmeds_evaluator.py) | `LmedsEvaluator`, the bound form of LMedS with Rousseeuw's robust scale |
+| [`method.py`](./method.py) | `ConsensusEvaluator`, the choice of rule, which builds its default `EvaluatorConfig` |
 | [`threshold.py`](./threshold.py) | `Threshold`, validation shared by the threshold-based rules |
 
 ## Examples
