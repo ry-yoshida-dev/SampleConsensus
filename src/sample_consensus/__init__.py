@@ -26,6 +26,7 @@ from .runner import SACRunner
 from .sampling import (
     ConsensusSampling,
     ProsacSampler,
+    ProsacTermination,
     Sampler,
     SampleStream,
     UniformSampler,
@@ -58,6 +59,7 @@ __all__ = [
     "MsacEvaluator",
     "MsacEvaluatorConfig",
     "ProsacSampler",
+    "ProsacTermination",
     "RansacEvaluator",
     "RansacEvaluatorConfig",
     "RejectionHistory",

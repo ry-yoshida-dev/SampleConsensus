@@ -8,6 +8,7 @@ from array_sampling.batch import BatchIndexSampler
 from array_type import IndexArray
 
 from ..prosac_schedule import ProsacSchedule
+from ..prosac_termination import ProsacTermination
 from ..sample_stream import SampleStream
 from ..sampler import Sampler
 from ..streams.prosac import ProsacStream
@@ -20,8 +21,10 @@ class ProsacSampler(Sampler):
 
     Samples are drawn from the best-ranked rows first, so when a ranking that correlates
     with correctness is available, an all-inlier sample is usually found within a
-    handful of iterations. With a ranking that carries no information it degrades gracefully to
-    RANSAC.
+    handful of iterations. Under the default :attr:`ProsacTermination.FULL_SET` the run
+    then lasts as long as RANSAC's would, and a ranking that carries no information
+    degrades it to RANSAC; :attr:`ProsacTermination.NON_RANDOM_POOL` ends it far
+    earlier when the ranking is good, at the risk its members describe.
 
     The data need not be sorted beforehand: pass the ranking as ``ordering`` and the
     inlier mask comes back aligned with the rows as given. The growth schedule and the
@@ -44,12 +47,16 @@ class ProsacSampler(Sampler):
     significance : float
         Largest acceptable probability that the support of a pool of top-ranked rows
         arose by chance.
+    termination : ProsacTermination
+        When enough samples have been drawn. ``chance_consistency`` and
+        ``significance`` matter only to :attr:`ProsacTermination.NON_RANDOM_POOL`.
     """
 
     ordering: IndexArray | None = None
     growth_horizon: int = 200_000
     chance_consistency: float = 0.05
     significance: float = 0.05
+    termination: ProsacTermination = ProsacTermination.FULL_SET
 
     def __post_init__(self) -> None:
         if self.growth_horizon < 1:
@@ -109,6 +116,7 @@ class ProsacSampler(Sampler):
                 self.chance_consistency,
                 self.significance,
             ),
+            termination=self.termination,
         )
 
     def _resolved_ordering(self, population: int) -> IndexArray:

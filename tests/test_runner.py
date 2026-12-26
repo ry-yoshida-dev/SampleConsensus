@@ -15,6 +15,7 @@ from sample_consensus import (
     MagsacEvaluatorConfig,
     MsacEvaluatorConfig,
     ProsacSampler,
+    ProsacTermination,
     RansacEvaluatorConfig,
     SACRunner,
     SprtVerifier,
@@ -162,7 +163,7 @@ def _informative_ordering(scene: LineScene) -> IndexArray:
 
 
 @pytest.mark.parametrize("verifier", VERIFIERS, ids=VERIFIER_IDS)
-def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
+def test_non_random_pool_termination_needs_far_fewer_samples_with_an_informative_ranking(
     cluttered_line_scene: LineScene, verifier: Verifier
 ) -> None:
     uniform = SACRunner(
@@ -177,7 +178,10 @@ def test_prosac_needs_far_fewer_samples_with_an_informative_ranking(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
-        sampler=ProsacSampler(ordering=_informative_ordering(cluttered_line_scene)),
+        sampler=ProsacSampler(
+            ordering=_informative_ordering(cluttered_line_scene),
+            termination=ProsacTermination.NON_RANDOM_POOL,
+        ),
         verifier=verifier,
         batch_size=8,
         seed=0,

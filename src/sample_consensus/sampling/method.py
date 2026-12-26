@@ -21,8 +21,9 @@ class ConsensusSampling(Enum):
         Samples drawn uniformly at random, ignoring any ranking of the rows.
     PROSAC : ConsensusSampling
         PROSAC (Chum and Matas, 2005): samples drawn from the most reliable rows first, such
-        as matches with the best scores, widening to all of them. Far fewer samples when the
-        ranking correlates with correctness, and close to uniform sampling when it does not.
+        as matches with the best scores, widening to all of them. The model is found in the
+        first samples when the ranking correlates with correctness, and the run ends at
+        RANSAC's bound over every row (:attr:`ProsacTermination.FULL_SET`).
     """
 
     UNIFORM = "uniform"

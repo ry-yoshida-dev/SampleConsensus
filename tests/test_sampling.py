@@ -8,11 +8,14 @@ import pytest
 from sample_consensus import (
     ConsensusSampling,
     ProsacSampler,
+    ProsacTermination,
     RejectionHistory,
     TerminationCriterion,
     UniformSampler,
 )
 from sample_consensus.sampling import BinomialTail, ProsacSchedule, ProsacStream
+
+NON_RANDOM_POOL = ProsacSampler(termination=ProsacTermination.NON_RANDOM_POOL)
 
 
 def test_uniform_sampler_is_reproducible_and_covers_every_row() -> None:
@@ -89,11 +92,57 @@ def test_binomial_normal_approximation_is_within_one_count() -> None:
     assert float(np.max(np.abs(approximate - exact))) <= 1.0
 
 
-def test_prosac_termination_rewards_a_ranking_that_puts_inliers_first() -> None:
+def test_full_set_termination_is_the_bound_of_uniform_sampling() -> None:
     population = 500
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:250] = True
     stream = ProsacSampler().start(population, 7, np.random.default_rng(8))
+    uniform = UniformSampler().start(population, 7, np.random.default_rng(8))
+    criterion = TerminationCriterion()
+    history = RejectionHistory.none()
+    _ = stream.sample(40)
+    _ = uniform.sample(40)
+    assert stream.update(is_inlier, criterion, history) == uniform.update(
+        is_inlier, criterion, history
+    )
+    assert isinstance(stream, ProsacStream)
+    assert stream.fixed_pool_size is None
+
+
+def test_full_set_termination_is_not_ended_by_support_among_the_top_rows() -> None:
+    # A model that only the top-ranked rows support, such as one fitted to a
+    # near-degenerate part of the data, ends the run of Chum and Matas' criterion
+    # within a few samples, but not RANSAC's bound over every row.
+    population = 200
+    is_inlier = np.zeros(population, dtype=np.bool_)
+    is_inlier[:40] = True
+    criterion = TerminationCriterion(confidence=0.9999, max_iterations=100_000)
+    history = RejectionHistory.none()
+    pool = NON_RANDOM_POOL.start(population, 5, np.random.default_rng(1))
+    full = ProsacSampler().start(population, 5, np.random.default_rng(1))
+    _ = pool.sample(10)
+    _ = full.sample(10)
+    assert pool.update(is_inlier, criterion, history) <= 20
+    assert full.update(is_inlier, criterion, history) > 1000
+
+
+def test_full_set_termination_keeps_the_pool_growing() -> None:
+    stream = ProsacSampler().start(300, 4, np.random.default_rng(2))
+    assert isinstance(stream, ProsacStream)
+    is_inlier = np.zeros(300, dtype=np.bool_)
+    is_inlier[:150] = True
+    _ = stream.sample(20)
+    _ = stream.update(is_inlier, TerminationCriterion(), RejectionHistory.none())
+    assert stream.fixed_pool_size is None
+    # Early in the schedule the progressive pool still holds only the top rows.
+    assert int(stream.sample(5).max()) < 30
+
+
+def test_non_random_pool_termination_rewards_a_ranking_that_puts_inliers_first() -> None:
+    population = 500
+    is_inlier = np.zeros(population, dtype=np.bool_)
+    is_inlier[:250] = True
+    stream = NON_RANDOM_POOL.start(population, 7, np.random.default_rng(8))
     uniform = UniformSampler().start(population, 7, np.random.default_rng(8))
     criterion = TerminationCriterion()
     history = RejectionHistory.none()
@@ -107,11 +156,11 @@ def test_prosac_termination_rewards_a_ranking_that_puts_inliers_first() -> None:
     )
 
 
-def test_prosac_termination_ignores_support_that_could_be_chance() -> None:
+def test_non_random_pool_termination_ignores_support_that_could_be_chance() -> None:
     population = 500
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:8] = True
-    stream = ProsacSampler().start(population, 7, np.random.default_rng(10))
+    stream = NON_RANDOM_POOL.start(population, 7, np.random.default_rng(10))
     criterion = TerminationCriterion(max_iterations=5000)
     assert stream.update(is_inlier, criterion, RejectionHistory.none()) == 5000
     assert isinstance(stream, ProsacStream)
@@ -125,7 +174,7 @@ def test_prosac_probabilities_are_validated() -> None:
         _ = ProsacSampler(significance=0.7)
 
 
-def test_prosac_fixes_its_pool_once_termination_selects_one() -> None:
+def test_non_random_pool_termination_fixes_the_pool_it_selects() -> None:
     # The scenario of the audit: Chum and Matas' criterion needs a few hundred samples,
     # while growing the pool forever never meets it before the cap.
     generator = np.random.default_rng(0)
@@ -134,7 +183,7 @@ def test_prosac_fixes_its_pool_once_termination_selects_one() -> None:
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:300] = generator.random(300) < 0.5
     is_inlier[300:] = generator.random(700) < 0.05
-    stream = ProsacSampler().start(population, sample_size, generator)
+    stream = NON_RANDOM_POOL.start(population, sample_size, generator)
     assert isinstance(stream, ProsacStream)
     criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
     _ = stream.sample(64)
@@ -149,12 +198,12 @@ def test_prosac_fixes_its_pool_once_termination_selects_one() -> None:
     assert drawn_inside >= required - 64
 
 
-def test_prosac_releases_a_fixed_pool_to_every_row() -> None:
+def test_non_random_pool_termination_releases_a_fixed_pool_to_every_row() -> None:
     generator = np.random.default_rng(0)
     population = 1000
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:300] = generator.random(300) < 0.5
-    stream = ProsacSampler().start(population, 7, generator)
+    stream = NON_RANDOM_POOL.start(population, 7, generator)
     assert isinstance(stream, ProsacStream)
     criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
     _ = stream.sample(64)
@@ -166,7 +215,7 @@ def test_prosac_releases_a_fixed_pool_to_every_row() -> None:
 
 
 def test_prosac_without_support_needs_the_iteration_cap() -> None:
-    stream = ProsacSampler().start(200, 4, np.random.default_rng(0))
+    stream = NON_RANDOM_POOL.start(200, 4, np.random.default_rng(0))
     criterion = TerminationCriterion(confidence=0.99, max_iterations=5000)
     _ = stream.sample(16)
     required = stream.update(np.zeros(200, dtype=np.bool_), criterion, RejectionHistory.none())

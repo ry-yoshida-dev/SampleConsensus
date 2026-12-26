@@ -8,6 +8,7 @@ SampleConsensus is the robust-estimation loop of sample consensus in pure NumPy,
 | ---- | ------------------------------- |
 | `EvaluatorConfig` | `MagsacEvaluatorConfig` (MAGSAC++), `MsacEvaluatorConfig`, `RansacEvaluatorConfig`, `LmedsEvaluatorConfig`; no default |
 | `Sampler` | `UniformSampler`, `ProsacSampler` |
+| `ProsacTermination` (of `ProsacSampler`) | `FULL_SET` (RANSAC's bound over every row), `NON_RANDOM_POOL` (Chum and Matas) |
 | `Verifier` | `SprtVerifier` (Wald's SPRT with exact loss pruning), `ExhaustiveVerifier` |
 | `LocalOptimizer` (`local_optimizer`) | `LoPlusLocalOptimizer` (LO+), `IterativeRefitLocalOptimizer` |
 | `LocalOptimizer` (`final_optimizer`) | `IterativeRefitLocalOptimizer`, `LoPlusLocalOptimizer` |
