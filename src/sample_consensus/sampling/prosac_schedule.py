@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 
 import numpy as np
 from array_type import Float64Array
@@ -21,7 +21,9 @@ class ProsacSchedule:
     samples. The cumulative stage boundaries ``T'_n`` and the smallest non-random
     inlier count of every pool depend only on the population, the sample size and the
     sampler's configuration, so they are built once per such combination and shared by
-    every run, read-only.
+    every run, read-only. The inlier counts serve only the termination by a non-random
+    pool, so they are computed on first use: their binomial tails cost more than the
+    rest of a short run.
 
     Attributes
     ----------
@@ -30,14 +32,34 @@ class ProsacSchedule:
     stage_boundaries : Float64Array
         ``T'_n`` for ``n = m .. N``: the last iteration, counted from one, of stage
         ``n``.
-    minimum_inliers : Float64Array
-        Smallest inlier count among the ``n`` best rows that a wrong model would reach
-        with probability below ``significance``, for ``n = m .. N``.
+    sample_size : int
+        Rows per sample ``m``.
+    chance_consistency : float
+        Probability that a row is consistent with a wrong model.
+    significance : float
+        Largest acceptable probability that a pool's support arose by chance.
     """
 
     pool_sizes: Float64Array
     stage_boundaries: Float64Array
-    minimum_inliers: Float64Array
+    sample_size: int
+    chance_consistency: float
+    significance: float
+
+    @cached_property
+    def minimum_inliers(self) -> Float64Array:
+        """
+        Return the smallest non-random inlier count of every pool, read-only.
+
+        It is the smallest inlier count among the ``n`` best rows that a wrong model
+        would reach with probability below ``significance``, for ``n = m .. N``.
+        """
+        trials = np.arange(len(self.pool_sizes), dtype=np.intp)
+        minimum_inliers = self.sample_size + BinomialTail.critical_counts(
+            trials, self.chance_consistency, self.significance
+        )
+        minimum_inliers.setflags(write=False)
+        return minimum_inliers
 
     @staticmethod
     @lru_cache(maxsize=CACHE_SIZE)
@@ -77,14 +99,12 @@ class ProsacSchedule:
         )
         increments = np.ceil(np.diff(expected_counts))
         stage_boundaries = 1.0 + np.concatenate([[0.0], np.cumsum(increments)])
-        trials = np.arange(population - sample_size + 1, dtype=np.intp)
-        minimum_inliers = sample_size + BinomialTail.critical_counts(
-            trials, chance_consistency, significance
-        )
-        for table in (pool_sizes, stage_boundaries, minimum_inliers):
+        for table in (pool_sizes, stage_boundaries):
             table.setflags(write=False)
         return ProsacSchedule(
             pool_sizes=pool_sizes,
             stage_boundaries=stage_boundaries,
-            minimum_inliers=minimum_inliers,
+            sample_size=sample_size,
+            chance_consistency=chance_consistency,
+            significance=significance,
         )

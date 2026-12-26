@@ -251,6 +251,28 @@ def test_prosac_schedule_is_built_once_per_configuration() -> None:
     assert ProsacSchedule.build(400, 5, 200_000, 0.05, 0.05) is not first
 
 
+def test_prosac_computes_the_non_random_counts_only_for_their_termination() -> None:
+    # Their binomial tails cost more than the rest of a short run, and only the
+    # termination by a non-random pool reads them.
+    is_inlier = np.zeros(317, dtype=np.bool_)
+    is_inlier[:100] = True
+    criterion, history = TerminationCriterion(), RejectionHistory.none()
+    full = ProsacSampler().start(317, 3, np.random.default_rng(0))
+    assert isinstance(full, ProsacStream)
+    _ = full.sample(10)
+    _ = full.update(is_inlier, criterion, history)
+    assert "minimum_inliers" not in vars(full.schedule)
+    pool = NON_RANDOM_POOL.start(317, 3, np.random.default_rng(0))
+    assert isinstance(pool, ProsacStream)
+    assert pool.schedule is full.schedule
+    _ = pool.sample(10)
+    _ = pool.update(is_inlier, criterion, history)
+    minimum_inliers = vars(pool.schedule)["minimum_inliers"]
+    assert not minimum_inliers.flags.writeable
+    expected = 3 + BinomialTail.critical_counts(np.arange(315), 0.05, 0.05)
+    np.testing.assert_array_equal(minimum_inliers, expected)
+
+
 def test_uniform_termination_discounts_rejected_good_models() -> None:
     population = 1000
     is_inlier = np.zeros(population, dtype=np.bool_)
