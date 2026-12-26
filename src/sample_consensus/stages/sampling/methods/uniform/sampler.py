@@ -5,6 +5,7 @@ from typing import override
 
 import numpy as np
 from array_sampling.batch import BatchIndexSampler
+from array_type import IndexArray
 
 from ...sample_stream import SampleStream
 from ...sampler import Sampler
@@ -15,12 +16,14 @@ from .sample_stream import UniformStream
 class UniformSampler(Sampler):
     """
     Classic RANSAC sampling: every subset of rows is equally likely.
+
+    The ranking of the rows does not matter to it.
     """
 
     @override
     def start(
         self,
-        population: int,
+        ordering: IndexArray,
         sample_size: int,
         generator: np.random.Generator,
     ) -> SampleStream:
@@ -29,8 +32,8 @@ class UniformSampler(Sampler):
 
         Parameters
         ----------
-        population : int
-            Number of data rows.
+        ordering : IndexArray
+            Permutation of the row indices; only its length is used.
         sample_size : int
             Number of rows per sample.
         generator : np.random.Generator
@@ -44,8 +47,9 @@ class UniformSampler(Sampler):
         Raises
         ------
         ValueError
-            If the population is smaller than the sample.
+            If there are fewer rows than a sample.
         """
+        population = int(ordering.shape[0])
         if population < sample_size:
             raise ValueError(f"cannot draw samples of {sample_size} from {population} data rows")
         return UniformStream(

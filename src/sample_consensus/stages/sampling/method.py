@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from enum import Enum
 
-from array_type import IndexArray
-
 from .methods import ProsacSampler, UniformSampler
 from .sampler import Sampler
 
@@ -37,7 +35,8 @@ class ConsensusSampling(Enum):
         Returns
         -------
         bool
-            True only for PROSAC.
+            True only for PROSAC, which draws the rows ranked first by the ``ordering``
+            passed to :meth:`~sample_consensus.SACRunner.run` first.
         """
         match self:
             case ConsensusSampling.UNIFORM:
@@ -45,16 +44,9 @@ class ConsensusSampling(Enum):
             case ConsensusSampling.PROSAC:
                 return True
 
-    def build(self, ordering: IndexArray | None = None) -> Sampler:
+    def build(self) -> Sampler:
         """
-        Return the sampler.
-
-        Parameters
-        ----------
-        ordering : IndexArray | None, default None
-            Permutation of the row indices from the most to the least reliable, used by
-            PROSAC; None when the rows are already in that order. Ignored by uniform
-            sampling.
+        Return the default configuration of the sampler.
 
         Returns
         -------
@@ -65,4 +57,4 @@ class ConsensusSampling(Enum):
             case ConsensusSampling.UNIFORM:
                 return UniformSampler()
             case ConsensusSampling.PROSAC:
-                return ProsacSampler(ordering=ordering)
+                return ProsacSampler()

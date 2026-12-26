@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
+from array_type import IndexArray
 
 from ..fitting.candidate import Candidate
 from ..fitting.problem import FittingProblem
@@ -120,7 +121,7 @@ class SACRunner[DataT, ModelT]:
             self.solver.sample_size, self.residual_calculator.degrees_of_freedom
         )
 
-    def run(self, data: DataT) -> ConsensusResult[ModelT]:
+    def run(self, data: DataT, ordering: IndexArray | None = None) -> ConsensusResult[ModelT]:
         """
         Fit the model to the data, ignoring the rows no single model explains.
 
@@ -131,6 +132,10 @@ class SACRunner[DataT, ModelT]:
         ----------
         data : DataT
             Data in the solver's own type.
+        ordering : IndexArray | None, default None
+            Permutation of the row indices from the most to the least reliable, such as
+            ``np.argsort(match_distances)``, which PROSAC samples first; ``None`` when
+            the rows are already in that order. Uniform sampling ignores it.
 
         Returns
         -------
@@ -140,13 +145,14 @@ class SACRunner[DataT, ModelT]:
         Raises
         ------
         ValueError
-            If the data is invalid, has fewer rows than a minimal sample, or the solver
-            lays it out in rows of the wrong width.
+            If the data is invalid, has fewer rows than a minimal sample, the solver
+            lays it out in rows of the wrong width, or ``ordering`` is not a permutation
+            of its rows.
         RuntimeError
             If no sample produced a model, which happens when the solver screened out
             or failed to solve every sample drawn.
         """
-        result = self.try_run(data)
+        result = self.try_run(data, ordering)
         if result is None:
             # Without a model the sample bound never drops, so every allowed sample was drawn.
             raise RuntimeError(
@@ -155,7 +161,9 @@ class SACRunner[DataT, ModelT]:
             )
         return result
 
-    def try_run(self, data: DataT) -> ConsensusResult[ModelT] | None:
+    def try_run(
+        self, data: DataT, ordering: IndexArray | None = None
+    ) -> ConsensusResult[ModelT] | None:
         """
         Fit the model to the data, or report that no sample produced a model.
 
@@ -169,6 +177,9 @@ class SACRunner[DataT, ModelT]:
         ----------
         data : DataT
             Data in the solver's own type.
+        ordering : IndexArray | None, default None
+            Permutation of the row indices from the most to the least reliable, which
+            PROSAC samples first; ``None`` when the rows are already in that order.
 
         Returns
         -------
@@ -179,8 +190,9 @@ class SACRunner[DataT, ModelT]:
         Raises
         ------
         ValueError
-            If the data is invalid, has fewer rows than a minimal sample, or the solver
-            lays it out in rows of the wrong width.
+            If the data is invalid, has fewer rows than a minimal sample, the solver
+            lays it out in rows of the wrong width, or ``ordering`` is not a permutation
+            of its rows.
         """
         rows = self.solver.to_rows(data)
         if rows.ndim != 2 or rows.shape[1] != self.solver.data_dimension:
@@ -194,7 +206,9 @@ class SACRunner[DataT, ModelT]:
             raise ValueError(f"fitting needs at least {sample_size} rows, got {data_count}")
         problem = FittingProblem(self.solver, self.residual_calculator, self.evaluator, rows)
         generator = np.random.default_rng(self.seed)
-        stream = self.sampler.start(data_count, sample_size, generator)
+        stream = self.sampler.start(
+            self._resolved_ordering(ordering, data_count), sample_size, generator
+        )
         verification = self.verifier.start(problem, generator)
         best: Candidate | None = None
         is_inlier = np.zeros(data_count, dtype=np.bool_)
@@ -238,3 +252,40 @@ class SACRunner[DataT, ModelT]:
             loss=best.loss,
             iteration_count=iteration,
         )
+
+    @staticmethod
+    def _resolved_ordering(ordering: IndexArray | None, data_count: int) -> IndexArray:
+        """
+        Ranking of the rows to sample by, checked against their count.
+
+        Parameters
+        ----------
+        ordering : IndexArray | None
+            Permutation of the row indices from best to worst, or ``None`` for the rows
+            in their given order.
+        data_count : int
+            Number of rows.
+
+        Returns
+        -------
+        IndexArray
+            A private read-only permutation of ``range(data_count)``.
+
+        Raises
+        ------
+        ValueError
+            If ``ordering`` is not a permutation of ``range(data_count)``.
+        """
+        if ordering is None:
+            resolved = np.arange(data_count, dtype=np.intp)
+        else:
+            resolved = np.array(ordering, dtype=np.intp, copy=True).reshape(-1)
+            if resolved.shape[0] != data_count or not np.array_equal(
+                np.sort(resolved), np.arange(data_count)
+            ):
+                raise ValueError(
+                    f"ordering must be a permutation of range({data_count}), got "
+                    + f"{resolved.shape[0]} entries"
+                )
+        resolved.setflags(write=False)
+        return resolved

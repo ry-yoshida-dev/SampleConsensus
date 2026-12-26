@@ -87,14 +87,14 @@ runner = SACRunner(
     solver=LineSolver(),
     residual_calculator=LineResidualCalculator(),
     evaluator_config=MagsacEvaluatorConfig(threshold=1.5),
-    sampler=ProsacSampler(ordering=np.argsort(row_costs)),  # best-ranked rows first
+    sampler=ProsacSampler(),
     verifier=SprtVerifier(),  # the default
     local_optimizer=LoPlusLocalOptimizer(),  # the default
     final_optimizer=IterativeRefitLocalOptimizer(iterations=20),
     termination=TerminationCriterion(confidence=0.999, max_iterations=20_000),
     seed=0,
 )
-result = runner.run(scene.points)
+result = runner.run(scene.points, ordering=np.argsort(row_costs))  # best-ranked rows first
 
 print(result)  # ConsensusResult(model=ndarray, inliers=2194/20000, ratio=0.110, iterations=4)
 result.model  # the line, (a, b, c) with a unit normal

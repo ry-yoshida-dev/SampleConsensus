@@ -20,8 +20,8 @@ NON_RANDOM_POOL = ProsacSampler(termination=ProsacTermination.NON_RANDOM_POOL)
 
 
 def test_uniform_sampler_is_reproducible_and_covers_every_row() -> None:
-    first = UniformSampler().start(50, 4, np.random.default_rng(3)).sample(500)
-    second = UniformSampler().start(50, 4, np.random.default_rng(3)).sample(500)
+    first = UniformSampler().start(np.arange(50), 4, np.random.default_rng(3)).sample(500)
+    second = UniformSampler().start(np.arange(50), 4, np.random.default_rng(3)).sample(500)
     np.testing.assert_array_equal(first, second)
     assert np.unique(first).shape[0] == 50
 
@@ -29,13 +29,13 @@ def test_uniform_sampler_is_reproducible_and_covers_every_row() -> None:
 def test_samplers_reject_a_population_smaller_than_the_sample() -> None:
     generator = np.random.default_rng(0)
     with pytest.raises(ValueError, match="cannot draw"):
-        _ = UniformSampler().start(3, 4, generator)
+        _ = UniformSampler().start(np.arange(3), 4, generator)
     with pytest.raises(ValueError, match="cannot draw"):
-        _ = ProsacSampler().start(3, 4, generator)
+        _ = ProsacSampler().start(np.arange(3), 4, generator)
 
 
 def test_prosac_starts_with_the_best_rows_and_always_includes_the_newest() -> None:
-    stream = ProsacSampler().start(200, 4, np.random.default_rng(4))
+    stream = ProsacSampler().start(np.arange(200), 4, np.random.default_rng(4))
     assert isinstance(stream, ProsacStream)
     samples = stream.sample(300)
     np.testing.assert_array_equal(samples[0], np.arange(4))
@@ -46,7 +46,7 @@ def test_prosac_starts_with_the_best_rows_and_always_includes_the_newest() -> No
 
 def test_prosac_maps_positions_through_the_ordering() -> None:
     ordering = np.random.default_rng(5).permutation(100).astype(np.intp)
-    samples = ProsacSampler(ordering=ordering).start(100, 3, np.random.default_rng(6)).sample(50)
+    samples = ProsacSampler().start(ordering, 3, np.random.default_rng(6)).sample(50)
     np.testing.assert_array_equal(np.sort(samples[0]), np.sort(ordering[:3]))
     rank = np.empty(100, dtype=np.intp)
     rank[ordering] = np.arange(100)
@@ -54,7 +54,7 @@ def test_prosac_maps_positions_through_the_ordering() -> None:
 
 
 def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
-    stream = ProsacSampler(growth_horizon=50).start(30, 2, np.random.default_rng(7))
+    stream = ProsacSampler(growth_horizon=50).start(np.arange(30), 2, np.random.default_rng(7))
     assert isinstance(stream, ProsacStream)
     _ = stream.sample(int(stream.schedule.stage_boundaries[-1]))
     late = stream.sample(4000)
@@ -62,12 +62,7 @@ def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
     assert bool(np.all(np.diff(late, axis=1) != 0))
 
 
-def test_prosac_rejects_an_ordering_that_is_not_a_permutation() -> None:
-    generator = np.random.default_rng(0)
-    with pytest.raises(ValueError, match="permutation"):
-        _ = ProsacSampler(ordering=np.array([0, 1, 1, 2], dtype=np.intp)).start(4, 2, generator)
-    with pytest.raises(ValueError, match="permutation"):
-        _ = ProsacSampler(ordering=np.arange(5, dtype=np.intp)).start(4, 2, generator)
+def test_prosac_rejects_an_invalid_growth_horizon() -> None:
     with pytest.raises(ValueError, match="growth_horizon"):
         _ = ProsacSampler(growth_horizon=0)
 
@@ -97,8 +92,8 @@ def test_full_set_termination_is_the_bound_of_uniform_sampling() -> None:
     population = 500
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:250] = True
-    stream = ProsacSampler().start(population, 7, np.random.default_rng(8))
-    uniform = UniformSampler().start(population, 7, np.random.default_rng(8))
+    stream = ProsacSampler().start(np.arange(population), 7, np.random.default_rng(8))
+    uniform = UniformSampler().start(np.arange(population), 7, np.random.default_rng(8))
     criterion = TerminationCriterion()
     history = RejectionHistory.none()
     _ = stream.sample(40)
@@ -119,8 +114,8 @@ def test_full_set_termination_is_not_ended_by_support_among_the_top_rows() -> No
     is_inlier[:40] = True
     criterion = TerminationCriterion(confidence=0.9999, max_iterations=100_000)
     history = RejectionHistory.none()
-    pool = NON_RANDOM_POOL.start(population, 5, np.random.default_rng(1))
-    full = ProsacSampler().start(population, 5, np.random.default_rng(1))
+    pool = NON_RANDOM_POOL.start(np.arange(population), 5, np.random.default_rng(1))
+    full = ProsacSampler().start(np.arange(population), 5, np.random.default_rng(1))
     _ = pool.sample(10)
     _ = full.sample(10)
     assert pool.update(is_inlier, criterion, history) <= 20
@@ -128,7 +123,7 @@ def test_full_set_termination_is_not_ended_by_support_among_the_top_rows() -> No
 
 
 def test_full_set_termination_keeps_the_pool_growing() -> None:
-    stream = ProsacSampler().start(300, 4, np.random.default_rng(2))
+    stream = ProsacSampler().start(np.arange(300), 4, np.random.default_rng(2))
     assert isinstance(stream, ProsacStream)
     is_inlier = np.zeros(300, dtype=np.bool_)
     is_inlier[:150] = True
@@ -143,8 +138,8 @@ def test_non_random_pool_termination_rewards_a_ranking_that_puts_inliers_first()
     population = 500
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:250] = True
-    stream = NON_RANDOM_POOL.start(population, 7, np.random.default_rng(8))
-    uniform = UniformSampler().start(population, 7, np.random.default_rng(8))
+    stream = NON_RANDOM_POOL.start(np.arange(population), 7, np.random.default_rng(8))
+    uniform = UniformSampler().start(np.arange(population), 7, np.random.default_rng(8))
     criterion = TerminationCriterion()
     history = RejectionHistory.none()
     assert stream.update(is_inlier, criterion, history) <= 2
@@ -161,7 +156,7 @@ def test_non_random_pool_termination_ignores_support_that_could_be_chance() -> N
     population = 500
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:8] = True
-    stream = NON_RANDOM_POOL.start(population, 7, np.random.default_rng(10))
+    stream = NON_RANDOM_POOL.start(np.arange(population), 7, np.random.default_rng(10))
     criterion = TerminationCriterion(max_iterations=5000)
     assert stream.update(is_inlier, criterion, RejectionHistory.none()) == 5000
     assert isinstance(stream, ProsacStream)
@@ -184,7 +179,7 @@ def test_non_random_pool_termination_fixes_the_pool_it_selects() -> None:
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:300] = generator.random(300) < 0.5
     is_inlier[300:] = generator.random(700) < 0.05
-    stream = NON_RANDOM_POOL.start(population, sample_size, generator)
+    stream = NON_RANDOM_POOL.start(np.arange(population), sample_size, generator)
     assert isinstance(stream, ProsacStream)
     criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
     _ = stream.sample(64)
@@ -204,7 +199,7 @@ def test_non_random_pool_termination_releases_a_fixed_pool_to_every_row() -> Non
     population = 1000
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:300] = generator.random(300) < 0.5
-    stream = NON_RANDOM_POOL.start(population, 7, generator)
+    stream = NON_RANDOM_POOL.start(np.arange(population), 7, generator)
     assert isinstance(stream, ProsacStream)
     criterion = TerminationCriterion(confidence=0.99, max_iterations=10_000)
     _ = stream.sample(64)
@@ -216,7 +211,7 @@ def test_non_random_pool_termination_releases_a_fixed_pool_to_every_row() -> Non
 
 
 def test_prosac_without_support_needs_the_iteration_cap() -> None:
-    stream = NON_RANDOM_POOL.start(200, 4, np.random.default_rng(0))
+    stream = NON_RANDOM_POOL.start(np.arange(200), 4, np.random.default_rng(0))
     criterion = TerminationCriterion(confidence=0.99, max_iterations=5000)
     _ = stream.sample(16)
     required = stream.update(np.zeros(200, dtype=np.bool_), criterion, RejectionHistory.none())
@@ -225,17 +220,8 @@ def test_prosac_without_support_needs_the_iteration_cap() -> None:
     assert stream.fixed_pool_size is None
 
 
-def test_prosac_sampler_keeps_a_private_read_only_ordering() -> None:
-    ordering = np.arange(10, dtype=np.intp)[::-1].copy()
-    sampler = ProsacSampler(ordering=ordering)
-    ordering[0] = 0
-    assert sampler.ordering is not None
-    assert int(sampler.ordering[0]) == 9
-    assert not sampler.ordering.flags.writeable
-
-
 def test_prosac_counts_samples_by_their_worst_ranked_row() -> None:
-    stream = ProsacSampler().start(100, 3, np.random.default_rng(11))
+    stream = ProsacSampler().start(np.arange(100), 3, np.random.default_rng(11))
     assert isinstance(stream, ProsacStream)
     samples = stream.sample(500)
     np.testing.assert_array_equal(
@@ -245,7 +231,7 @@ def test_prosac_counts_samples_by_their_worst_ranked_row() -> None:
 
 def test_prosac_schedule_is_built_once_per_configuration() -> None:
     first = ProsacSchedule.build(400, 4, 200_000, 0.05, 0.05)
-    second = ProsacSampler().start(400, 4, np.random.default_rng(0))
+    second = ProsacSampler().start(np.arange(400), 4, np.random.default_rng(0))
     assert isinstance(second, ProsacStream)
     assert second.schedule is first
     assert not first.stage_boundaries.flags.writeable
@@ -258,12 +244,12 @@ def test_prosac_computes_the_non_random_counts_only_for_their_termination() -> N
     is_inlier = np.zeros(317, dtype=np.bool_)
     is_inlier[:100] = True
     criterion, history = TerminationCriterion(), RejectionHistory.none()
-    full = ProsacSampler().start(317, 3, np.random.default_rng(0))
+    full = ProsacSampler().start(np.arange(317), 3, np.random.default_rng(0))
     assert isinstance(full, ProsacStream)
     _ = full.sample(10)
     _ = full.update(is_inlier, criterion, history)
     assert "minimum_inliers" not in vars(full.schedule)
-    pool = NON_RANDOM_POOL.start(317, 3, np.random.default_rng(0))
+    pool = NON_RANDOM_POOL.start(np.arange(317), 3, np.random.default_rng(0))
     assert isinstance(pool, ProsacStream)
     assert pool.schedule is full.schedule
     _ = pool.sample(10)
@@ -278,7 +264,7 @@ def test_uniform_termination_discounts_rejected_good_models() -> None:
     population = 1000
     is_inlier = np.zeros(population, dtype=np.bool_)
     is_inlier[:300] = True
-    stream = UniformSampler().start(population, 2, np.random.default_rng(0))
+    stream = UniformSampler().start(np.arange(population), 2, np.random.default_rng(0))
     criterion = TerminationCriterion()
     exact = stream.update(is_inlier, criterion, RejectionHistory.none())
     history = RejectionHistory(
@@ -290,12 +276,5 @@ def test_uniform_termination_discounts_rejected_good_models() -> None:
 def test_consensus_sampling_builds_its_sampler() -> None:
     assert isinstance(ConsensusSampling.UNIFORM.build(), UniformSampler)
     assert not ConsensusSampling.UNIFORM.is_ranked
-    ordering = np.array([2, 0, 1], dtype=np.intp)
-    prosac = ConsensusSampling.PROSAC.build(ordering)
-    assert isinstance(prosac, ProsacSampler)
+    assert ConsensusSampling.PROSAC.build() == ProsacSampler()
     assert ConsensusSampling.PROSAC.is_ranked
-    assert prosac.ordering is not None
-    np.testing.assert_array_equal(prosac.ordering, ordering)
-    unordered = ConsensusSampling.PROSAC.build()
-    assert isinstance(unordered, ProsacSampler)
-    assert unordered.ordering is None

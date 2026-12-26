@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 import numpy as np
+from array_type import IndexArray
 
 from .sample_stream import SampleStream
 
@@ -15,7 +16,7 @@ class Sampler(ABC):
     @abstractmethod
     def start(
         self,
-        population: int,
+        ordering: IndexArray,
         sample_size: int,
         generator: np.random.Generator,
     ) -> SampleStream:
@@ -24,8 +25,10 @@ class Sampler(ABC):
 
         Parameters
         ----------
-        population : int
-            Number of data rows, at least ``sample_size``.
+        ordering : IndexArray
+            Permutation of the row indices from the most to the least reliable, shape
+            ``(N,)`` with ``N`` at least ``sample_size``. Samplers that ignore the
+            ranking use only its length.
         sample_size : int
             Number of rows in each minimal sample.
         generator : np.random.Generator
@@ -39,6 +42,5 @@ class Sampler(ABC):
         Raises
         ------
         ValueError
-            If the population is smaller than the sample, or if the sampler's own
-            configuration does not fit this population.
+            If there are fewer rows than a sample.
         """

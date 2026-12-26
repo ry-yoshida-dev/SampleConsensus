@@ -178,14 +178,11 @@ def test_non_random_pool_termination_needs_far_fewer_samples_with_an_informative
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
-        sampler=ProsacSampler(
-            ordering=_informative_ordering(cluttered_line_scene),
-            termination=ProsacTermination.NON_RANDOM_POOL,
-        ),
+        sampler=ProsacSampler(termination=ProsacTermination.NON_RANDOM_POOL),
         verifier=verifier,
         batch_size=8,
         seed=0,
-    ).run(cluttered_line_scene.points)
+    ).run(cluttered_line_scene.points, _informative_ordering(cluttered_line_scene))
     assert progressive.iteration_count * 4 < uniform.iteration_count
     assert cluttered_line_scene.recall(progressive.is_inlier) > 0.95
 
@@ -198,10 +195,10 @@ def test_prosac_with_a_noisy_ranking_ends_long_before_the_cap() -> None:
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MsacEvaluatorConfig(threshold=1.5),
-        sampler=ProsacSampler(ordering=np.argsort(quality).astype(np.intp)),
+        sampler=ProsacSampler(),
         termination=TerminationCriterion(confidence=0.99, max_iterations=10_000),
         seed=0,
-    ).run(scene.points)
+    ).run(scene.points, np.argsort(quality).astype(np.intp))
     assert result.iteration_count < 200
     assert scene.recall(result.is_inlier) > 0.95
 
@@ -212,9 +209,9 @@ def test_prosac_with_an_uninformative_ranking_still_succeeds(line_scene: LineSce
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
         evaluator_config=MagsacEvaluatorConfig(threshold=1.5),
-        sampler=ProsacSampler(ordering=ordering),
+        sampler=ProsacSampler(),
         seed=0,
-    ).run(line_scene.points)
+    ).run(line_scene.points, ordering)
     assert line_scene.recall(result.is_inlier) > 0.97
     assert line_scene.precision(result.is_inlier) > 0.97
 
@@ -398,3 +395,19 @@ def test_parameter_validation() -> None:
         _ = TerminationCriterion(confidence=1.0)
     with pytest.raises(ValueError, match="max_iterations"):
         _ = TerminationCriterion(max_iterations=0)
+
+
+def test_run_rejects_an_ordering_that_is_not_a_permutation(line_scene: LineScene) -> None:
+    runner = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator_config=MsacEvaluatorConfig(threshold=1.5),
+        sampler=ProsacSampler(),
+        seed=0,
+    )
+    count = line_scene.points.shape[0]
+    duplicated = np.zeros(count, dtype=np.intp)
+    with pytest.raises(ValueError, match="permutation"):
+        _ = runner.run(line_scene.points, duplicated)
+    with pytest.raises(ValueError, match="permutation"):
+        _ = runner.run(line_scene.points, np.arange(count + 1, dtype=np.intp))
