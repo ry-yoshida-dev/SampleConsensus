@@ -13,3 +13,4 @@ Robust model fitting by sample consensus, independent of any model. Every public
 | [`stages/`](./stages/README.md) | The interchangeable stages of the loop: evaluation, sampling, verification, local optimisation and termination |
 | [`special/`](./special/README.md) | Special functions implemented without SciPy |
 | [`config/`](./config/README.md) | YAML presets of every stage method and of the whole runner, at their defaults |
+| [`py.typed`](./py.typed) | Marks the package as typed |

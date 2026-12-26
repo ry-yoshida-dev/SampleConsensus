@@ -24,7 +24,7 @@ pip install .
 
 ## Usage
 
-Implement a model. `Solver` and `ResidualCalculator` must agree on the parameter layout; models travel as parameter arrays with a leading hypothesis axis. [`tests/line_solver.py`](tests/line_solver.py) and [`tests/line_residual_calculator.py`](tests/line_residual_calculator.py) are a complete implementation for line fitting.
+Implement a model. `Solver` and `ResidualCalculator` must agree on the parameter layout; models travel as parameter arrays with a leading hypothesis axis. [`tests/line/solver.py`](tests/line/solver.py) and [`tests/line/residual_calculator.py`](tests/line/residual_calculator.py) are a complete implementation for line fitting.
 
 ```python
 from dataclasses import dataclass
