@@ -1,3 +1,5 @@
+"""Robust model fitting by sample consensus, independent of any model."""
+
 from array_type import BoolArray, Float64Array, IndexArray
 
 from .estimation import ConsensusResult, SACRunner, SACRunnerConfig

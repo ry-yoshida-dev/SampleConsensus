@@ -1,3 +1,5 @@
+"""``LocalOptimizerMethodConfig``, a local optimizer and its parameters section."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

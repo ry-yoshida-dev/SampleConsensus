@@ -7,13 +7,13 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T11:29:50.81706Z"
+exclude-newer = "2026-12-19T11:35:21.803238Z"
 exclude-newer-span = "P7D"
 
 [[package]]
 name = "array-sampling"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/RandomSample.git#c7fa18c5ea6eb5b53f878cf9a960bd30e9428ac9" }
+source = { git = "https://github.com/ry-yoshida-dev/RandomSample.git?rev=c7fa18c5ea6eb5b53f878cf9a960bd30e9428ac9#c7fa18c5ea6eb5b53f878cf9a960bd30e9428ac9" }
 
 [package.optional-dependencies]
 numpy = [
@@ -567,7 +567,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "array-sampling", extras = ["numpy"], git = "https://github.com/ry-yoshida-dev/RandomSample.git" },
+    { name = "array-sampling", extras = ["numpy"], git = "https://github.com/ry-yoshida-dev/RandomSample.git?rev=c7fa18c5ea6eb5b53f878cf9a960bd30e9428ac9" },
     { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
     { name = "basedpyright", marker = "extra == 'dev'", specifier = ">=1.20" },
     { name = "dataclass-initializer", git = "https://github.com/ry-yoshida-dev/DataclassInitializer.git?rev=2d80f056935ae545f61230bdefd7dbf47382bf65" },

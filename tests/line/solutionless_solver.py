@@ -11,9 +11,7 @@ from tests.line.solver import LineSolver
 
 @dataclass(frozen=True)
 class SolutionlessLineSolver(LineSolver):
-    """
-    Line solver whose minimal samples never yield a model, as a sample may have none.
-    """
+    """Line solver whose minimal samples never yield a model, as a sample may have none."""
 
     @override
     def solve_minimal(self, samples: Float64Array) -> Float64Array:

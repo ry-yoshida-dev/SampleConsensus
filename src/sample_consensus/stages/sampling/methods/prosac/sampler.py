@@ -1,3 +1,5 @@
+"""``ProsacSampler``, the configuration."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -56,6 +58,7 @@ class ProsacSampler(Sampler, method=SamplerMethod.PROSAC):
     termination: ProsacTermination = ProsacTermination.FULL_SET
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.growth_horizon < 1:
             raise ValueError(f"growth_horizon must be at least 1, got {self.growth_horizon}")
         for name, probability in (

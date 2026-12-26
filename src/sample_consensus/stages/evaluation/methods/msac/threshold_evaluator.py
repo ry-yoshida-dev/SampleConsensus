@@ -1,3 +1,5 @@
+"""``MsacEvaluator``, the bound evaluator."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -25,6 +27,7 @@ class MsacEvaluator(ThresholdEvaluator):
     inverse_threshold: float = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         object.__setattr__(self, "inverse_threshold", 1.0 / self.threshold)
 
     @override

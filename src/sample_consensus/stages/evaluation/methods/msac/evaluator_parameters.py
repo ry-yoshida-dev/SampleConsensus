@@ -1,3 +1,5 @@
+"""``MsacEvaluatorParameters``, the configuration."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,6 +30,7 @@ class MsacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.MSAC):
     threshold: float
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         Threshold.validate(self.threshold)
 
     @override

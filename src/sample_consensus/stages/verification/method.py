@@ -1,3 +1,5 @@
+"""``VerifierMethod``, the choice of verifier."""
+
 from __future__ import annotations
 
 from enum import Enum

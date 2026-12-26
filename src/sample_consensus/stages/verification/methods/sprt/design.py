@@ -1,3 +1,5 @@
+"""``SprtDesign``, one optimal test design and its rejection probability for a good model."""
+
 from __future__ import annotations
 
 import math

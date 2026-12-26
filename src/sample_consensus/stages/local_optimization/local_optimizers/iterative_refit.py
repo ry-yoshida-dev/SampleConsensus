@@ -1,3 +1,5 @@
+"""``IterativeRefitLocalOptimizer``, re-fitting while the loss decreases."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -36,6 +38,7 @@ class IterativeRefitLocalOptimizer(LocalOptimizer, method=LocalOptimizerMethod.I
     iterations: int = DEFAULT_ITERATIONS
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.iterations < 0:
             raise ValueError(f"iterations must be non-negative, got {self.iterations}")
 

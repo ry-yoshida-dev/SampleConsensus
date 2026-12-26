@@ -1,3 +1,5 @@
+"""``Solver``, the interface computing model parameters from rows."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

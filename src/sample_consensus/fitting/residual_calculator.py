@@ -1,3 +1,5 @@
+"""``ResidualCalculator``, the interface measuring residuals and their degrees of freedom."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

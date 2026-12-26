@@ -1,3 +1,5 @@
+"""``ProsacTermination``, when PROSAC has drawn enough samples."""
+
 from __future__ import annotations
 
 from enum import Enum

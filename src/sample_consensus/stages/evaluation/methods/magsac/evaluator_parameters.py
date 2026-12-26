@@ -1,3 +1,5 @@
+"""``MagsacEvaluatorParameters``, the configuration."""
+
 from __future__ import annotations
 
 import math
@@ -50,6 +52,7 @@ class MagsacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.MAGS
     marginalization_factor: float = DEFAULT_MARGINALIZATION_FACTOR
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         Threshold.validate(self.threshold)
         if not (math.isfinite(self.marginalization_factor) and self.marginalization_factor >= 1.0):
             raise ValueError(

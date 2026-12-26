@@ -1,3 +1,5 @@
+"""``ChiDistribution``, cumulative distribution and quantile."""
+
 from __future__ import annotations
 
 import math
@@ -29,6 +31,7 @@ class ChiDistribution:
     degrees_of_freedom: int
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.degrees_of_freedom < 1:
             raise ValueError(
                 f"degrees_of_freedom must be at least 1, got {self.degrees_of_freedom}"

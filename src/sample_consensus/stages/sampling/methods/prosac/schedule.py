@@ -1,3 +1,5 @@
+"""``ProsacSchedule``, the growth schedule and non-randomness thresholds."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

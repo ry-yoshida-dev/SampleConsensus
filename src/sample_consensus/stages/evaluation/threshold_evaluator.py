@@ -1,3 +1,5 @@
+"""``ThresholdEvaluator``, the evaluators with a fixed threshold and a per-row loss."""
+
 from __future__ import annotations
 
 from abc import ABC
@@ -52,7 +54,7 @@ class ThresholdEvaluator(ModelEvaluator, ABC):
     @override
     def weights(self, residuals: Float64Array) -> Float64Array:
         """
-        Unit weight for inliers, zero for outliers.
+        Weigh inliers one and outliers zero.
 
         These are the IRLS weights of the truncated quadratic ``min(r^2, t^2)``, whose
         derivative over ``2 r`` is one inside the threshold and zero outside, and least

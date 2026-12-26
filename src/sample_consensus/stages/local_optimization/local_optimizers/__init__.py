@@ -1,3 +1,5 @@
+"""Concrete ``LocalOptimizer`` implementations."""
+
 from .iterative_refit import IterativeRefitLocalOptimizer
 from .lo_plus import LoPlusLocalOptimizer
 

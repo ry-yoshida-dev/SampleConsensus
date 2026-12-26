@@ -1,3 +1,5 @@
+"""``LmedsEvaluator``, the bound evaluator with Rousseeuw's robust scale."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -73,7 +75,7 @@ class LmedsEvaluator(ModelEvaluator):
     @override
     def weights(self, residuals: Float64Array) -> Float64Array:
         """
-        Unit weight for inliers, zero for outliers.
+        Weigh inliers one and outliers zero.
 
         Parameters
         ----------

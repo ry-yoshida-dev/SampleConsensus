@@ -1,3 +1,5 @@
+"""``ModelEvaluator``, the bound interface the estimation loop calls."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -7,8 +9,10 @@ from array_type import BoolArray, Float64Array
 
 class ModelEvaluator(ABC):
     """
-    Evaluates models from their residuals: ranks them by loss, classifies rows into
-    inliers and outliers, and weights rows for a re-fit.
+    Evaluates models from their residuals.
+
+    It ranks models by loss, classifies rows into inliers and outliers, and weights rows
+    for a re-fit.
 
     Residuals are non-negative distances in the data's own units; ``inf`` marks a row a
     model cannot explain at all.

@@ -1,12 +1,12 @@
+"""``Threshold``, validation shared by the threshold-based rules."""
+
 from __future__ import annotations
 
 import math
 
 
 class Threshold:
-    """
-    Validation shared by every evaluator configuration that takes an inlier threshold.
-    """
+    """Validation shared by every evaluator configuration that takes an inlier threshold."""
 
     @staticmethod
     def validate(threshold: float) -> None:

@@ -1,3 +1,5 @@
+"""``BinomialTail``, critical counts of a binomial upper tail."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -9,9 +11,7 @@ EXACT_TRIAL_LIMIT = 512
 
 
 class BinomialTail:
-    """
-    Critical counts of a binomial distribution's upper tail.
-    """
+    """Critical counts of a binomial distribution's upper tail."""
 
     @staticmethod
     def critical_counts(

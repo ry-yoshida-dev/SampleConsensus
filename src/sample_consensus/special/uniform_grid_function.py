@@ -1,3 +1,5 @@
+"""``UniformGridFunction``, linear interpolation on a uniform grid by direct indexing."""
+
 from __future__ import annotations
 
 import copy
@@ -45,6 +47,7 @@ class UniformGridFunction:
     slopes: Float64Array = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         values = np.array(self.values, dtype=np.float64).reshape(-1)
         if values.shape[0] < 2 or not bool(np.all(np.isfinite(values))):
             raise ValueError("a grid function needs at least two finite node values")
@@ -93,7 +96,7 @@ class UniformGridFunction:
 
     def rescaled(self, end: float) -> UniformGridFunction:
         """
-        The same node values on a grid stretched or shrunk to end at ``end``.
+        Return the same node values on a grid stretched or shrunk to end at ``end``.
 
         The result is ``x -> self(x * self.end / end)``. It shares the read-only node
         values and slopes with this function, so rescaling costs a few microseconds

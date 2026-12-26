@@ -1,3 +1,5 @@
+"""``MagsacEvaluator``, the bound evaluator, rescaled from the shared kernel."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -80,6 +82,7 @@ class MagsacEvaluator(ThresholdEvaluator):
     near_weight_function: UniformGridFunction | None = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         if self.maximum_threshold < self.threshold:
             raise ValueError(
                 f"maximum_threshold {self.maximum_threshold} is below threshold {self.threshold}"

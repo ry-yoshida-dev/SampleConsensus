@@ -1,3 +1,5 @@
+"""``SACRunnerConfig``, the runner's settings as a config section builds them."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

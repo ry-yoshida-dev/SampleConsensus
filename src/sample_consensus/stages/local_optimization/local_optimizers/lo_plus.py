@@ -1,3 +1,5 @@
+"""``LoPlusLocalOptimizer``, inner RANSAC and iterative least squares."""
+
 from __future__ import annotations
 
 import math
@@ -21,8 +23,10 @@ DEFAULT_LEAST_SQUARES_ITERATIONS = 4
 @dataclass(frozen=True)
 class LoPlusLocalOptimizer(LocalOptimizer, method=LocalOptimizerMethod.LO_PLUS):
     """
-    LO+ (Lebeda, Matas and Chum, 2012): an inner RANSAC on non-minimal samples, then
-    iterative least squares with a shrinking threshold.
+    LO+ (Lebeda, Matas and Chum, 2012).
+
+    An inner RANSAC on non-minimal samples, then iterative least squares with a
+    shrinking threshold.
 
     The inner RANSAC draws ``inner_iterations`` samples of
     ``min(|I| / 2, sample_size_multiplier * m)`` rows from the inliers ``I`` of the
@@ -67,6 +71,7 @@ class LoPlusLocalOptimizer(LocalOptimizer, method=LocalOptimizerMethod.LO_PLUS):
     least_squares_iterations: int = DEFAULT_LEAST_SQUARES_ITERATIONS
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.inner_iterations < 0:
             raise ValueError(f"inner_iterations must be non-negative, got {self.inner_iterations}")
         if self.sample_size_multiplier < 1:

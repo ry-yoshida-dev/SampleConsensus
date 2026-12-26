@@ -1,3 +1,5 @@
+"""``VerifierMethodConfig``, a verifier and its parameters as a config section writes them."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

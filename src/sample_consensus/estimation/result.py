@@ -1,3 +1,5 @@
+"""``ConsensusResult``, the model, inlier mask and residuals."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -36,6 +38,7 @@ class ConsensusResult[ModelT]:
     iteration_count: int
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         is_inlier = np.ascontiguousarray(self.is_inlier, dtype=np.bool_).reshape(-1)
         residuals = np.ascontiguousarray(self.residuals, dtype=np.float64).reshape(-1)
         if is_inlier.shape != residuals.shape:

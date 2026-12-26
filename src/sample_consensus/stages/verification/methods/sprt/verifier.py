@@ -1,3 +1,5 @@
+"""``SprtVerifier``, the configuration."""
+
 from __future__ import annotations
 
 import math
@@ -45,6 +47,7 @@ class SprtVerifier(Verifier, method=VerifierMethod.SPRT):
     model_cost: float = DEFAULT_MODEL_COST
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if not (math.isfinite(self.model_cost) and self.model_cost > 0.0):
             raise ValueError(f"model_cost must be positive and finite, got {self.model_cost}")
 

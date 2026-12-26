@@ -1,3 +1,5 @@
+"""``RansacEvaluator``, the bound evaluator."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,7 +25,7 @@ class RansacEvaluator(ThresholdEvaluator):
     @override
     def loss(self, residuals: Float64Array) -> Float64Array:
         """
-        Number of outliers per hypothesis.
+        Count the outliers of each hypothesis.
 
         Parameters
         ----------

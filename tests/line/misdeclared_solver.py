@@ -8,9 +8,7 @@ from tests.line.solver import LineSolver
 
 @dataclass(frozen=True)
 class MisdeclaredLineSolver(LineSolver):
-    """
-    Line solver declaring a row width its rows do not have.
-    """
+    """Line solver declaring a row width its rows do not have."""
 
     @property
     @override

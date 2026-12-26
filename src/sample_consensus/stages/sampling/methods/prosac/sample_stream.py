@@ -1,3 +1,5 @@
+"""``ProsacStream``, the growing pool and its termination."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -78,6 +80,7 @@ class ProsacStream(SampleStream):
     worst_rank_counts: IndexArray = field(init=False)
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         self.worst_rank_counts = np.zeros(self.ordering.shape[0], dtype=np.intp)
 
     @override
@@ -152,7 +155,7 @@ class ProsacStream(SampleStream):
         rejection: RejectionHistory,
     ) -> float:
         """
-        Samples still missing for RANSAC's bound over every row.
+        Count the samples still missing for RANSAC's bound over every row.
 
         Every sample drawn lies among the ``N`` rows, so all of them count.
 
@@ -187,7 +190,7 @@ class ProsacStream(SampleStream):
         rejection: RejectionHistory,
     ) -> float:
         """
-        Samples still missing in the pool ``n*``, which this fixes or releases.
+        Count the samples still missing in the pool ``n*``, which this fixes or releases.
 
         Parameters
         ----------

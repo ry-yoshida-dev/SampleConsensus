@@ -1,3 +1,5 @@
+"""``MagsacKernel``, the loss and weight on the normalised residual."""
+
 from __future__ import annotations
 
 import functools
@@ -96,6 +98,7 @@ class MagsacKernel:
     near_weight_function: UniformGridFunction | None = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         if self.degrees_of_freedom < 1:
             raise ValueError(
                 "MAGSAC++ needs residuals with at least 1 degree of freedom, got "
@@ -137,7 +140,7 @@ class MagsacKernel:
     @functools.cache
     def of(cls, degrees_of_freedom: int) -> MagsacKernel:
         """
-        The shared kernel for ``degrees_of_freedom``, tabulated on first use.
+        Return the shared kernel for ``degrees_of_freedom``, tabulated on first use.
 
         Tabulation evaluates the incomplete gamma functions on every node, a few
         milliseconds; later calls return the cached instance, whose tables are

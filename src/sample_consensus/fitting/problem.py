@@ -1,3 +1,5 @@
+"""``FittingProblem``, one run's rows with the parts that compute and score models."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

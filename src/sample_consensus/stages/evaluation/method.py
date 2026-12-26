@@ -1,3 +1,5 @@
+"""``EvaluatorMethod``, the choice of rule."""
+
 from __future__ import annotations
 
 from enum import Enum

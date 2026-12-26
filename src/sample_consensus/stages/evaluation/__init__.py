@@ -1,3 +1,5 @@
+"""How the residuals of a model rank it, classify its rows and weight its re-fits."""
+
 from .evaluator_parameters import EvaluatorParameters
 from .method import EvaluatorMethod
 from .method_config import EvaluatorMethodConfig

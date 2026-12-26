@@ -1,3 +1,5 @@
+"""``LocalOptimizer``, the strategy interface."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -38,6 +40,7 @@ class LocalOptimizer(ABC):
     _types: ClassVar[dict[LocalOptimizerMethod, type[LocalOptimizer]]] = {}
 
     def __init_subclass__(cls, *, method: LocalOptimizerMethod | None = None) -> None:
+        """Register the subclass under its method, if it names one."""
         super().__init_subclass__()
         if method is None:
             return

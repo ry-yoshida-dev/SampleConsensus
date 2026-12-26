@@ -1,3 +1,5 @@
+"""``EvaluatorParameters``, the solver-independent configuration interface."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -33,6 +35,7 @@ class EvaluatorParameters(ABC):
     _types: ClassVar[dict[EvaluatorMethod, type[EvaluatorParameters]]] = {}
 
     def __init_subclass__(cls, *, method: EvaluatorMethod | None = None) -> None:
+        """Register the subclass under its method, if it names one."""
         super().__init_subclass__()
         if method is None:
             return

@@ -1,3 +1,5 @@
+"""``MethodConfig``, the base of each stage's method and parameters section."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

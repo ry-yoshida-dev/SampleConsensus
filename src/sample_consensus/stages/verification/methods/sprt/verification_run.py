@@ -1,3 +1,5 @@
+"""``SprtVerificationRun``, the test with its adaptive parameters."""
+
 from __future__ import annotations
 
 import math

@@ -1,3 +1,5 @@
+"""``RejectionHistory``, how often verification may have discarded a good model."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -33,6 +35,7 @@ class RejectionHistory:
     rejection_probabilities: Float64Array
 
     def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
         counts = np.ascontiguousarray(self.sample_counts, dtype=np.intp).reshape(-1)
         probabilities = np.ascontiguousarray(
             self.rejection_probabilities, dtype=np.float64

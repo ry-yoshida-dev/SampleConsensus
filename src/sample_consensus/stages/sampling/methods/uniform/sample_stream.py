@@ -1,3 +1,5 @@
+"""``UniformStream``, uniform draws with the standard termination bound."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

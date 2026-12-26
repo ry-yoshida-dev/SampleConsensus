@@ -1,3 +1,5 @@
+"""``IncompleteGamma``, lower, upper and regularised incomplete gamma functions."""
+
 from __future__ import annotations
 
 import math
@@ -295,7 +297,7 @@ class IncompleteGamma:
     @staticmethod
     def _prefactor(order: float, arguments: Float64Array) -> Float64Array:
         """
-        Common factor ``x^a exp(-x)``, evaluated in log space.
+        Evaluate the common factor ``x^a exp(-x)`` in log space.
 
         Parameters
         ----------

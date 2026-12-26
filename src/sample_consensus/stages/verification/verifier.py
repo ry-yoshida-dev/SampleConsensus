@@ -1,3 +1,5 @@
+"""``Verifier``, the configuration interface."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -36,6 +38,7 @@ class Verifier(ABC):
     _types: ClassVar[dict[VerifierMethod, type[Verifier]]] = {}
 
     def __init_subclass__(cls, *, method: VerifierMethod | None = None) -> None:
+        """Register the subclass under its method, if it names one."""
         super().__init_subclass__()
         if method is None:
             return

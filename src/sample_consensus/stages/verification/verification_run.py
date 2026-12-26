@@ -1,3 +1,5 @@
+"""``VerificationRun``, one run's verification state."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

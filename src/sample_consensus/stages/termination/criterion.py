@@ -1,3 +1,5 @@
+"""``TerminationCriterion``, the confidence target, iteration cap and sample bounds."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -34,6 +36,7 @@ class TerminationCriterion:
     max_iterations: int = 10_000
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if not 0.0 < self.confidence < 1.0:
             raise ValueError(f"confidence must lie strictly between 0 and 1, got {self.confidence}")
         if self.max_iterations < 1:
@@ -77,7 +80,7 @@ class TerminationCriterion:
         rejection: RejectionHistory,
     ) -> Float64Array:
         """
-        Samples still needed for the configured confidence, pool by pool.
+        Count the samples still needed for the configured confidence, pool by pool.
 
         Each of the ``s`` samples already drawn from a pool was verified under one
         design ``i`` of the rejection history, which keeps a good model with probability
