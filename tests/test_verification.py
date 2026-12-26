@@ -7,22 +7,22 @@ import pytest
 
 from sample_consensus import (
     ExhaustiveVerifier,
+    FittingProblem,
     Float64Array,
     LmedsEvaluatorConfig,
     MagsacEvaluatorConfig,
     MsacEvaluatorConfig,
     SprtVerifier,
 )
-from sample_consensus.fitting_problem import FittingProblem
-from sample_consensus.verification import (
+from sample_consensus.stages.verification import (
     ExhaustiveVerificationRun,
     SprtDesign,
     SprtVerificationRun,
 )
-from tests.counting_line_residual_calculator import CountingLineResidualCalculator
-from tests.line_residual_calculator import LineResidualCalculator
-from tests.line_scene import LineScene
-from tests.line_solver import LineSolver
+from tests.line.counting_residual_calculator import CountingLineResidualCalculator
+from tests.line.residual_calculator import LineResidualCalculator
+from tests.line.scene import LineScene
+from tests.line.solver import LineSolver
 
 
 def _problem(

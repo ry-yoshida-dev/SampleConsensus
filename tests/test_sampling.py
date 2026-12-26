@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from sample_consensus import (
+    BinomialTail,
     ConsensusSampling,
     ProsacSampler,
     ProsacTermination,
@@ -13,7 +14,7 @@ from sample_consensus import (
     TerminationCriterion,
     UniformSampler,
 )
-from sample_consensus.sampling import BinomialTail, ProsacSchedule, ProsacStream
+from sample_consensus.stages.sampling import ProsacSchedule, ProsacStream
 
 NON_RANDOM_POOL = ProsacSampler(termination=ProsacTermination.NON_RANDOM_POOL)
 

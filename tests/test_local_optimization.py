@@ -4,7 +4,9 @@ import numpy as np
 import pytest
 
 from sample_consensus import (
+    Candidate,
     EvaluatorConfig,
+    FittingProblem,
     Float64Array,
     IterativeRefitLocalOptimizer,
     LmedsEvaluatorConfig,
@@ -14,12 +16,10 @@ from sample_consensus import (
     MsacEvaluatorConfig,
     RansacEvaluatorConfig,
 )
-from sample_consensus.candidate import Candidate
-from sample_consensus.fitting_problem import FittingProblem
-from tests.line_residual_calculator import LineResidualCalculator
-from tests.line_scene import LineScene
-from tests.line_solver import LineSolver
-from tests.warm_start_line_solver import WarmStartLineSolver
+from tests.line.residual_calculator import LineResidualCalculator
+from tests.line.scene import LineScene
+from tests.line.solver import LineSolver
+from tests.line.warm_start_solver import WarmStartLineSolver
 
 CONFIGS: list[EvaluatorConfig] = [
     RansacEvaluatorConfig(threshold=1.5),

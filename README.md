@@ -76,9 +76,9 @@ from sample_consensus import (
     SprtVerifier,
     TerminationCriterion,
 )
-from tests.line_residual_calculator import LineResidualCalculator
-from tests.line_scene import LineScene
-from tests.line_solver import LineSolver
+from tests.line.residual_calculator import LineResidualCalculator
+from tests.line.scene import LineScene
+from tests.line.solver import LineSolver
 
 scene = LineScene.generate(count=20_000, outlier_ratio=0.9, noise=0.5, seed=0)
 row_costs = np.random.default_rng(1).random(20_000) + np.logical_not(scene.is_inlier)

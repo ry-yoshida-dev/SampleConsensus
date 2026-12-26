@@ -1,17 +1,16 @@
 from array_type import BoolArray, Float64Array, IndexArray
 
-from .local_optimization import (
-    IterativeRefitLocalOptimizer,
-    LocalOptimizer,
-    LoPlusLocalOptimizer,
-)
-from .quality import (
+from .estimation import ConsensusResult, SACRunner
+from .fitting import Candidate, FittingProblem, ResidualCalculator, Solver
+from .special import BinomialTail, ChiDistribution, IncompleteGamma, UniformGridFunction
+from .stages.evaluation import (
     ConsensusEvaluator,
     EvaluatorConfig,
     LmedsEvaluator,
     LmedsEvaluatorConfig,
     MagsacEvaluator,
     MagsacEvaluatorConfig,
+    MagsacKernel,
     ModelEvaluator,
     MsacEvaluator,
     MsacEvaluatorConfig,
@@ -19,11 +18,12 @@ from .quality import (
     RansacEvaluatorConfig,
     ThresholdEvaluator,
 )
-from .rejection_history import RejectionHistory
-from .residual_calculator import ResidualCalculator
-from .result import ConsensusResult
-from .runner import SACRunner
-from .sampling import (
+from .stages.local_optimization import (
+    IterativeRefitLocalOptimizer,
+    LocalOptimizer,
+    LoPlusLocalOptimizer,
+)
+from .stages.sampling import (
     ConsensusSampling,
     ProsacSampler,
     ProsacTermination,
@@ -31,19 +31,20 @@ from .sampling import (
     SampleStream,
     UniformSampler,
 )
-from .solver import Solver
-from .special import ChiDistribution, IncompleteGamma, MagsacKernel, UniformGridFunction
-from .termination import TerminationCriterion
-from .verification import ExhaustiveVerifier, SprtVerifier, VerificationRun, Verifier
+from .stages.termination import RejectionHistory, TerminationCriterion
+from .stages.verification import ExhaustiveVerifier, SprtVerifier, VerificationRun, Verifier
 
 __all__ = [
+    "BinomialTail",
     "BoolArray",
+    "Candidate",
     "ChiDistribution",
     "ConsensusEvaluator",
     "ConsensusResult",
     "ConsensusSampling",
     "EvaluatorConfig",
     "ExhaustiveVerifier",
+    "FittingProblem",
     "Float64Array",
     "IncompleteGamma",
     "IndexArray",

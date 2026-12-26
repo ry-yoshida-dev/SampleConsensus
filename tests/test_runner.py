@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import sample_consensus.fitting_problem as fitting_problem_module
+import sample_consensus.fitting.problem as fitting_problem_module
 from sample_consensus import (
     EvaluatorConfig,
     ExhaustiveVerifier,
@@ -22,13 +22,13 @@ from sample_consensus import (
     TerminationCriterion,
     Verifier,
 )
-from sample_consensus.sampling import UniformStream
-from tests.line_residual_calculator import LineResidualCalculator
-from tests.line_scene import LineScene
-from tests.line_solver import LineSolver
-from tests.misdeclared_line_solver import MisdeclaredLineSolver
-from tests.solutionless_line_solver import SolutionlessLineSolver
-from tests.warm_start_line_solver import WarmStartLineSolver
+from sample_consensus.stages.sampling import UniformStream
+from tests.line.misdeclared_solver import MisdeclaredLineSolver
+from tests.line.residual_calculator import LineResidualCalculator
+from tests.line.scene import LineScene
+from tests.line.solutionless_solver import SolutionlessLineSolver
+from tests.line.solver import LineSolver
+from tests.line.warm_start_solver import WarmStartLineSolver
 
 CONFIGS: list[EvaluatorConfig] = [
     RansacEvaluatorConfig(threshold=1.5),
