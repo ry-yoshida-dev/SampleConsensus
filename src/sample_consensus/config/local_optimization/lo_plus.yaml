@@ -1,0 +1,6 @@
+method: lo_plus
+parameters:
+  inner_iterations: 10
+  sample_size_multiplier: 7
+  threshold_multiplier: 3.0
+  least_squares_iterations: 4

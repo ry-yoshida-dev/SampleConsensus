@@ -3,14 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from ...evaluator_config import EvaluatorConfig
+from ...evaluator_parameters import EvaluatorParameters
+from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
 from ...threshold import Threshold
 from .threshold_evaluator import MsacEvaluator
 
 
 @dataclass(frozen=True)
-class MsacEvaluatorConfig(EvaluatorConfig):
+class MsacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.MSAC):
     """
     M-estimator sample consensus (Torr and Zisserman, 2000).
 

@@ -7,6 +7,7 @@ import numpy as np
 from array_sampling.batch import BatchIndexSampler
 from array_type import IndexArray
 
+from ...method import SamplerMethod
 from ...sample_stream import SampleStream
 from ...sampler import Sampler
 from .sample_stream import ProsacStream
@@ -15,7 +16,7 @@ from .termination import ProsacTermination
 
 
 @dataclass(frozen=True)
-class ProsacSampler(Sampler):
+class ProsacSampler(Sampler, method=SamplerMethod.PROSAC):
     """
     Progressive sample consensus (Chum and Matas, 2005).
 

@@ -1,33 +1,35 @@
-from .evaluator_config import EvaluatorConfig
-from .method import ConsensusEvaluator
+from .evaluator_parameters import EvaluatorParameters
+from .method import EvaluatorMethod
+from .method_config import EvaluatorMethodConfig
 from .methods import (
     LmedsEvaluator,
-    LmedsEvaluatorConfig,
+    LmedsEvaluatorParameters,
     MagsacEvaluator,
-    MagsacEvaluatorConfig,
+    MagsacEvaluatorParameters,
     MagsacKernel,
     MsacEvaluator,
-    MsacEvaluatorConfig,
+    MsacEvaluatorParameters,
     RansacEvaluator,
-    RansacEvaluatorConfig,
+    RansacEvaluatorParameters,
 )
 from .model_evaluator import ModelEvaluator
 from .threshold import Threshold
 from .threshold_evaluator import ThresholdEvaluator
 
 __all__ = [
-    "ConsensusEvaluator",
-    "EvaluatorConfig",
+    "EvaluatorMethod",
+    "EvaluatorMethodConfig",
+    "EvaluatorParameters",
     "LmedsEvaluator",
-    "LmedsEvaluatorConfig",
+    "LmedsEvaluatorParameters",
     "MagsacEvaluator",
-    "MagsacEvaluatorConfig",
+    "MagsacEvaluatorParameters",
     "MagsacKernel",
     "ModelEvaluator",
     "MsacEvaluator",
-    "MsacEvaluatorConfig",
+    "MsacEvaluatorParameters",
     "RansacEvaluator",
-    "RansacEvaluatorConfig",
+    "RansacEvaluatorParameters",
     "Threshold",
     "ThresholdEvaluator",
 ]

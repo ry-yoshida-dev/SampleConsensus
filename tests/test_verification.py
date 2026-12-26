@@ -9,10 +9,12 @@ from sample_consensus import (
     ExhaustiveVerifier,
     FittingProblem,
     Float64Array,
-    LmedsEvaluatorConfig,
-    MagsacEvaluatorConfig,
-    MsacEvaluatorConfig,
+    LmedsEvaluatorParameters,
+    MagsacEvaluatorParameters,
+    MsacEvaluatorParameters,
     SprtVerifier,
+    Verifier,
+    VerifierMethod,
 )
 from sample_consensus.stages.verification import (
     ExhaustiveVerificationRun,
@@ -31,7 +33,7 @@ def _problem(
     return FittingProblem(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
-        evaluator=MsacEvaluatorConfig(threshold=threshold).bind(2, 1),
+        evaluator=MsacEvaluatorParameters(threshold=threshold).bind(2, 1),
         rows=scene.points,
     )
 
@@ -104,7 +106,7 @@ def test_sequential_run_finds_what_exhaustive_finds_with_far_fewer_rows() -> Non
     problem = FittingProblem(
         solver=LineSolver(),
         residual_calculator=calculator,
-        evaluator=MsacEvaluatorConfig(threshold=1.5).bind(2, 1),
+        evaluator=MsacEvaluatorParameters(threshold=1.5).bind(2, 1),
         rows=scene.points,
     )
     run = SprtVerifier().start(problem, np.random.default_rng(0))
@@ -139,7 +141,7 @@ def test_sequential_run_never_returns_a_worse_model(line_scene: LineScene) -> No
     problem = FittingProblem(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
-        evaluator=MagsacEvaluatorConfig(threshold=1.5).bind(2, 1),
+        evaluator=MagsacEvaluatorParameters(threshold=1.5).bind(2, 1),
         rows=line_scene.points,
     )
     run = SprtVerifier().start(problem, np.random.default_rng(2))
@@ -157,7 +159,7 @@ def test_sequential_verifier_falls_back_to_exhaustive_for_lmeds(line_scene: Line
     problem = FittingProblem(
         solver=LineSolver(),
         residual_calculator=LineResidualCalculator(),
-        evaluator=LmedsEvaluatorConfig().bind(2, 1),
+        evaluator=LmedsEvaluatorParameters().bind(2, 1),
         rows=line_scene.points,
     )
     run = SprtVerifier().start(problem, np.random.default_rng(0))
@@ -177,3 +179,8 @@ def test_sequential_run_waits_for_a_model_and_pools_its_delta_estimates(
     run.observe_best(line_scene.points.shape[0] // 2)
     assert run.design_count == 2
     assert run.designs[-1].is_active
+
+
+def test_build_default_builds_the_verifier_of_each_method() -> None:
+    assert Verifier.build_default(VerifierMethod.SPRT) == SprtVerifier()
+    assert Verifier.build_default(VerifierMethod.EXHAUSTIVE) == ExhaustiveVerifier()

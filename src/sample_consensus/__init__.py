@@ -1,48 +1,59 @@
 from array_type import BoolArray, Float64Array, IndexArray
 
-from .estimation import ConsensusResult, SACRunner
+from .estimation import ConsensusResult, SACRunner, SACRunnerConfig
 from .fitting import Candidate, FittingProblem, ResidualCalculator, Solver
 from .special import BinomialTail, ChiDistribution, IncompleteGamma, UniformGridFunction
 from .stages.evaluation import (
-    ConsensusEvaluator,
-    EvaluatorConfig,
+    EvaluatorMethod,
+    EvaluatorMethodConfig,
+    EvaluatorParameters,
     LmedsEvaluator,
-    LmedsEvaluatorConfig,
+    LmedsEvaluatorParameters,
     MagsacEvaluator,
-    MagsacEvaluatorConfig,
+    MagsacEvaluatorParameters,
     MagsacKernel,
     ModelEvaluator,
     MsacEvaluator,
-    MsacEvaluatorConfig,
+    MsacEvaluatorParameters,
     RansacEvaluator,
-    RansacEvaluatorConfig,
+    RansacEvaluatorParameters,
     ThresholdEvaluator,
 )
 from .stages.local_optimization import (
     IterativeRefitLocalOptimizer,
     LocalOptimizer,
+    LocalOptimizerMethod,
+    LocalOptimizerMethodConfig,
     LoPlusLocalOptimizer,
 )
 from .stages.sampling import (
-    ConsensusSampling,
     ProsacSampler,
     ProsacTermination,
     Sampler,
+    SamplerMethod,
+    SamplerMethodConfig,
     SampleStream,
     UniformSampler,
 )
 from .stages.termination import RejectionHistory, TerminationCriterion
-from .stages.verification import ExhaustiveVerifier, SprtVerifier, VerificationRun, Verifier
+from .stages.verification import (
+    ExhaustiveVerifier,
+    SprtVerifier,
+    VerificationRun,
+    Verifier,
+    VerifierMethod,
+    VerifierMethodConfig,
+)
 
 __all__ = [
     "BinomialTail",
     "BoolArray",
     "Candidate",
     "ChiDistribution",
-    "ConsensusEvaluator",
     "ConsensusResult",
-    "ConsensusSampling",
-    "EvaluatorConfig",
+    "EvaluatorMethod",
+    "EvaluatorMethodConfig",
+    "EvaluatorParameters",
     "ExhaustiveVerifier",
     "FittingProblem",
     "Float64Array",
@@ -50,24 +61,29 @@ __all__ = [
     "IndexArray",
     "IterativeRefitLocalOptimizer",
     "LmedsEvaluator",
-    "LmedsEvaluatorConfig",
+    "LmedsEvaluatorParameters",
     "LoPlusLocalOptimizer",
     "LocalOptimizer",
+    "LocalOptimizerMethod",
+    "LocalOptimizerMethodConfig",
     "MagsacEvaluator",
-    "MagsacEvaluatorConfig",
+    "MagsacEvaluatorParameters",
     "MagsacKernel",
     "ModelEvaluator",
     "MsacEvaluator",
-    "MsacEvaluatorConfig",
+    "MsacEvaluatorParameters",
     "ProsacSampler",
     "ProsacTermination",
     "RansacEvaluator",
-    "RansacEvaluatorConfig",
+    "RansacEvaluatorParameters",
     "RejectionHistory",
     "ResidualCalculator",
     "SACRunner",
+    "SACRunnerConfig",
     "SampleStream",
     "Sampler",
+    "SamplerMethod",
+    "SamplerMethodConfig",
     "Solver",
     "SprtVerifier",
     "TerminationCriterion",
@@ -76,4 +92,6 @@ __all__ = [
     "UniformSampler",
     "VerificationRun",
     "Verifier",
+    "VerifierMethod",
+    "VerifierMethodConfig",
 ]

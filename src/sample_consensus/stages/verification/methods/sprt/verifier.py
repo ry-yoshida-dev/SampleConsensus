@@ -8,6 +8,7 @@ import numpy as np
 
 from .....fitting.problem import FittingProblem
 from ....evaluation.threshold_evaluator import ThresholdEvaluator
+from ...method import VerifierMethod
 from ...verification_run import VerificationRun
 from ...verifier import Verifier
 from ..exhaustive.verification_run import ExhaustiveVerificationRun
@@ -17,7 +18,7 @@ DEFAULT_MODEL_COST = 200.0
 
 
 @dataclass(frozen=True)
-class SprtVerifier(Verifier):
+class SprtVerifier(Verifier, method=VerifierMethod.SPRT):
     """
     Randomised verification by Wald's sequential probability ratio test.
 

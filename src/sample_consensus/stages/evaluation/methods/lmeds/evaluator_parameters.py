@@ -3,13 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from ...evaluator_config import EvaluatorConfig
+from ...evaluator_parameters import EvaluatorParameters
+from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
 from .model_evaluator import LmedsEvaluator
 
 
 @dataclass(frozen=True)
-class LmedsEvaluatorConfig(EvaluatorConfig):
+class LmedsEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.LMEDS):
     """
     Least median of squares (Rousseeuw, 1984).
 

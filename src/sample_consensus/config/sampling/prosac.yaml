@@ -1,0 +1,6 @@
+method: prosac
+parameters:
+  growth_horizon: 200000
+  chance_consistency: 0.05
+  significance: 0.05
+  termination: full_set

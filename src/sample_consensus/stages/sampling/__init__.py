@@ -1,4 +1,5 @@
-from .method import ConsensusSampling
+from .method import SamplerMethod
+from .method_config import SamplerMethodConfig
 from .methods import (
     ProsacSampler,
     ProsacSchedule,
@@ -11,13 +12,14 @@ from .sample_stream import SampleStream
 from .sampler import Sampler
 
 __all__ = [
-    "ConsensusSampling",
     "ProsacSampler",
     "ProsacSchedule",
     "ProsacStream",
     "ProsacTermination",
     "SampleStream",
     "Sampler",
+    "SamplerMethod",
+    "SamplerMethodConfig",
     "UniformSampler",
     "UniformStream",
 ]

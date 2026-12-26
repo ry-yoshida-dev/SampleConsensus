@@ -4,15 +4,15 @@ import numpy as np
 import pytest
 
 from sample_consensus import (
-    ConsensusEvaluator,
-    EvaluatorConfig,
+    EvaluatorMethod,
+    EvaluatorParameters,
     LmedsEvaluator,
-    LmedsEvaluatorConfig,
+    LmedsEvaluatorParameters,
     MagsacEvaluator,
-    MagsacEvaluatorConfig,
+    MagsacEvaluatorParameters,
     MagsacKernel,
-    MsacEvaluatorConfig,
-    RansacEvaluatorConfig,
+    MsacEvaluatorParameters,
+    RansacEvaluatorParameters,
     UniformGridFunction,
 )
 
@@ -20,14 +20,14 @@ RESIDUALS = np.array([[0.0, 1.0, 2.0, 3.0, 4.0, np.inf], [0.5, 0.5, 0.5, 9.0, 9.
 
 
 def test_ransac_loss_counts_outliers() -> None:
-    evaluator = RansacEvaluatorConfig(threshold=3.0).bind(4, 4)
+    evaluator = RansacEvaluatorParameters(threshold=3.0).bind(4, 4)
     np.testing.assert_array_equal(evaluator.loss(RESIDUALS), [2.0, 3.0])
     np.testing.assert_array_equal(evaluator.classify(RESIDUALS[0]), [1, 1, 1, 1, 0, 0])
     np.testing.assert_array_equal(evaluator.weights(RESIDUALS[0]), [1, 1, 1, 1, 0, 0])
 
 
 def test_msac_loss_is_an_effective_outlier_count() -> None:
-    evaluator = MsacEvaluatorConfig(threshold=2.0).bind(4, 4)
+    evaluator = MsacEvaluatorParameters(threshold=2.0).bind(4, 4)
     expected = [0.0 + 0.25 + 1.0 + 1.0 + 1.0 + 1.0, 3 * 0.0625 + 3.0]
     np.testing.assert_allclose(evaluator.loss(RESIDUALS), expected)
 
@@ -35,8 +35,8 @@ def test_msac_loss_is_an_effective_outlier_count() -> None:
 def test_msac_breaks_ties_ransac_cannot() -> None:
     tight = np.array([[0.1, 0.1, 0.1, 10.0]])
     loose = np.array([[2.0, 2.0, 2.0, 10.0]])
-    ransac = RansacEvaluatorConfig(threshold=3.0).bind(2, 2)
-    msac = MsacEvaluatorConfig(threshold=3.0).bind(2, 2)
+    ransac = RansacEvaluatorParameters(threshold=3.0).bind(2, 2)
+    msac = MsacEvaluatorParameters(threshold=3.0).bind(2, 2)
     assert ransac.loss(tight)[0] == ransac.loss(loose)[0]
     assert msac.loss(tight)[0] < msac.loss(loose)[0]
 
@@ -53,7 +53,7 @@ def test_lmeds_scale_recovers_gaussian_noise() -> None:
 
 
 def test_magsac_loss_rises_from_zero_to_one() -> None:
-    evaluator = MagsacEvaluatorConfig(threshold=2.0).bind(4, 4)
+    evaluator = MagsacEvaluatorParameters(threshold=2.0).bind(4, 4)
     residuals = np.linspace(0.0, 8.0, 801)
     per_row = evaluator.loss(residuals[:, np.newaxis])
     assert per_row[0] == 0.0
@@ -63,7 +63,7 @@ def test_magsac_loss_rises_from_zero_to_one() -> None:
 
 
 def test_magsac_weights_fall_from_one_to_zero() -> None:
-    evaluator = MagsacEvaluatorConfig(threshold=2.0).bind(4, 4)
+    evaluator = MagsacEvaluatorParameters(threshold=2.0).bind(4, 4)
     residuals = np.linspace(0.0, 8.0, 801)
     weights = evaluator.weights(residuals)
     assert weights[0] == pytest.approx(1.0)
@@ -150,8 +150,8 @@ def test_magsac_loss_and_weights_depend_on_the_residual_relative_to_the_maximum(
 
 
 def test_magsac_kernel_is_tabulated_once_per_degree_of_freedom_and_shared() -> None:
-    narrow = MagsacEvaluatorConfig(threshold=0.7).bind(4, 2)
-    wide = MagsacEvaluatorConfig(threshold=9.0, marginalization_factor=5.0).bind(7, 2)
+    narrow = MagsacEvaluatorParameters(threshold=0.7).bind(4, 2)
+    wide = MagsacEvaluatorParameters(threshold=9.0, marginalization_factor=5.0).bind(7, 2)
     assert isinstance(narrow, MagsacEvaluator)
     assert isinstance(wide, MagsacEvaluator)
     assert narrow.kernel is wide.kernel is MagsacKernel.of(2)
@@ -211,7 +211,7 @@ def test_lmeds_loss_is_the_median_squared_residual(count: int) -> None:
 
 
 def test_magsac_classifies_by_threshold_but_weighs_up_to_the_maximum() -> None:
-    config = MagsacEvaluatorConfig(threshold=2.0, marginalization_factor=3.0)
+    config = MagsacEvaluatorParameters(threshold=2.0, marginalization_factor=3.0)
     evaluator = config.bind(4, 4)
     residuals = np.array([1.9, 2.1, 5.9, 6.1])
     np.testing.assert_array_equal(evaluator.classify(residuals), [True, False, False, False])
@@ -222,16 +222,20 @@ def test_magsac_classifies_by_threshold_but_weighs_up_to_the_maximum() -> None:
 
 @pytest.mark.parametrize("threshold", [0.0, -1.0, float("nan"), float("inf")])
 def test_thresholds_are_validated(threshold: float) -> None:
-    for config_type in (RansacEvaluatorConfig, MsacEvaluatorConfig, MagsacEvaluatorConfig):
+    for config_type in (
+        RansacEvaluatorParameters,
+        MsacEvaluatorParameters,
+        MagsacEvaluatorParameters,
+    ):
         with pytest.raises(ValueError, match="threshold"):
             _ = config_type(threshold=threshold)
 
 
 def test_magsac_validation() -> None:
     with pytest.raises(ValueError, match="marginalization_factor"):
-        _ = MagsacEvaluatorConfig(threshold=1.0, marginalization_factor=0.5)
+        _ = MagsacEvaluatorParameters(threshold=1.0, marginalization_factor=0.5)
     with pytest.raises(ValueError, match="degree of freedom"):
-        _ = MagsacEvaluatorConfig(threshold=1.0).bind(2, 0)
+        _ = MagsacEvaluatorParameters(threshold=1.0).bind(2, 0)
     with pytest.raises(ValueError, match="below threshold"):
         _ = MagsacEvaluator(threshold=2.0, maximum_threshold=1.0, degrees_of_freedom=4)
 
@@ -239,18 +243,19 @@ def test_magsac_validation() -> None:
 @pytest.mark.parametrize(
     ("evaluator", "config_type"),
     [
-        (ConsensusEvaluator.MAGSAC_PLUS_PLUS, MagsacEvaluatorConfig),
-        (ConsensusEvaluator.MSAC, MsacEvaluatorConfig),
-        (ConsensusEvaluator.RANSAC, RansacEvaluatorConfig),
-        (ConsensusEvaluator.LMEDS, LmedsEvaluatorConfig),
+        (EvaluatorMethod.MAGSAC_PLUS_PLUS, MagsacEvaluatorParameters),
+        (EvaluatorMethod.MSAC, MsacEvaluatorParameters),
+        (EvaluatorMethod.RANSAC, RansacEvaluatorParameters),
+        (EvaluatorMethod.LMEDS, LmedsEvaluatorParameters),
     ],
 )
-def test_consensus_evaluator_builds_its_configuration(
-    evaluator: ConsensusEvaluator, config_type: type[EvaluatorConfig]
+def test_build_default_builds_the_parameters_of_each_method(
+    evaluator: EvaluatorMethod, config_type: type[EvaluatorParameters]
 ) -> None:
-    config = evaluator.build(2.5)
+    config = EvaluatorParameters.build_default(evaluator, 2.5)
     assert type(config) is config_type
-    assert evaluator.is_threshold_used is (evaluator is not ConsensusEvaluator.LMEDS)
+    assert config.method is evaluator
+    assert evaluator.is_threshold_used is (evaluator is not EvaluatorMethod.LMEDS)
     if evaluator.is_threshold_used:
         with pytest.raises(ValueError, match="threshold"):
-            _ = evaluator.build(-1.0)
+            _ = EvaluatorParameters.build_default(evaluator, -1.0)

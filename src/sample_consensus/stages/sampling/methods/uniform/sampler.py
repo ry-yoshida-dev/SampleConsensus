@@ -7,13 +7,14 @@ import numpy as np
 from array_sampling.batch import BatchIndexSampler
 from array_type import IndexArray
 
+from ...method import SamplerMethod
 from ...sample_stream import SampleStream
 from ...sampler import Sampler
 from .sample_stream import UniformStream
 
 
 @dataclass(frozen=True)
-class UniformSampler(Sampler):
+class UniformSampler(Sampler, method=SamplerMethod.UNIFORM):
     """
     Classic RANSAC sampling: every subset of rows is equally likely.
 

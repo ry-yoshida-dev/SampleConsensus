@@ -3,19 +3,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import override
 
-from ...evaluator_config import EvaluatorConfig
+from ...evaluator_parameters import EvaluatorParameters
+from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
 from ...threshold import Threshold
 from .threshold_evaluator import RansacEvaluator
 
 
 @dataclass(frozen=True)
-class RansacEvaluatorConfig(EvaluatorConfig):
+class RansacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.RANSAC):
     """
     Classic RANSAC: rank models by their number of inliers.
 
     Every inlier counts the same however well it fits, so two models with equal
-    support are indistinguishable. :class:`MsacEvaluatorConfig` breaks that tie at no extra cost
+    support are indistinguishable. :class:`MsacEvaluatorParameters` breaks that tie at no extra cost
     and is usually the better default among the threshold-based rules.
 
     Attributes

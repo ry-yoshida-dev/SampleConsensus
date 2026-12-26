@@ -4,16 +4,15 @@
 
 SampleConsensus is the robust-estimation loop of sample consensus in pure NumPy, independent of any model. A model library supplies a `Solver` (how its data is laid out as rows, a minimal solver and a weighted solver) and a `ResidualCalculator` (how far a row lies from a model, and the degrees of freedom of that distance); SampleConsensus supplies batched hypothesis generation, verification, ranking, local optimisation and termination around them. Each stage is a part of `SACRunner` with interchangeable implementations:
 
-| Part | Implementations (default first) |
-| ---- | ------------------------------- |
-| `EvaluatorConfig` | `MagsacEvaluatorConfig` (MAGSAC++), `MsacEvaluatorConfig`, `RansacEvaluatorConfig`, `LmedsEvaluatorConfig`; no default |
-| `Sampler` | `UniformSampler`, `ProsacSampler` |
-| `ProsacTermination` (of `ProsacSampler`) | `FULL_SET` (RANSAC's bound over every row), `NON_RANDOM_POOL` (Chum and Matas) |
-| `Verifier` | `SprtVerifier` (Wald's SPRT with exact loss pruning), `ExhaustiveVerifier` |
-| `LocalOptimizer` (`local_optimizer`) | `LoPlusLocalOptimizer` (LO+), `IterativeRefitLocalOptimizer` |
-| `LocalOptimizer` (`final_optimizer`) | `IterativeRefitLocalOptimizer`, `LoPlusLocalOptimizer` |
+| `SACRunner` field | Method enum | Implementations (default first) |
+| ----------------- | ----------- | ------------------------------- |
+| `evaluator` | `EvaluatorMethod` | `MagsacEvaluatorParameters` (MAGSAC++), `MsacEvaluatorParameters`, `RansacEvaluatorParameters`, `LmedsEvaluatorParameters`; no default |
+| `sampler` | `SamplerMethod` | `UniformSampler`, `ProsacSampler` (ending at RANSAC's bound over every row, or at Chum and Matas's non-random pool) |
+| `verifier` | `VerifierMethod` | `SprtVerifier` (Wald's SPRT with exact loss pruning), `ExhaustiveVerifier` |
+| `local_optimizer` | `LocalOptimizerMethod` | `LoPlusLocalOptimizer` (LO+), `IterativeRefitLocalOptimizer` |
+| `final_optimizer` | `LocalOptimizerMethod` | `IterativeRefitLocalOptimizer`, `LoPlusLocalOptimizer` |
 
-Libraries that let their callers choose the rule and the sampler take `ConsensusEvaluator` and `ConsensusSampling`, whose `build` returns the default configuration of each choice.
+Every setting except the model builds from a Hydra/OmegaConf section as a `SACRunnerConfig`, each stage written as its `method` and `parameters`; the package ships [YAML presets](src/sample_consensus/config/README.md) of every method at its defaults.
 
 ## Installation
 
@@ -70,7 +69,7 @@ import numpy as np
 from sample_consensus import (
     IterativeRefitLocalOptimizer,
     LoPlusLocalOptimizer,
-    MagsacEvaluatorConfig,
+    MagsacEvaluatorParameters,
     ProsacSampler,
     SACRunner,
     SprtVerifier,
@@ -86,7 +85,7 @@ row_costs = np.random.default_rng(1).random(20_000) + np.logical_not(scene.is_in
 runner = SACRunner(
     solver=LineSolver(),
     residual_calculator=LineResidualCalculator(),
-    evaluator_config=MagsacEvaluatorConfig(threshold=1.5),
+    evaluator=MagsacEvaluatorParameters(threshold=1.5),
     sampler=ProsacSampler(),
     verifier=SprtVerifier(),  # the default
     local_optimizer=LoPlusLocalOptimizer(),  # the default
@@ -96,10 +95,40 @@ runner = SACRunner(
 )
 result = runner.run(scene.points, ordering=np.argsort(row_costs))  # best-ranked rows first
 
-print(result)  # ConsensusResult(model=ndarray, inliers=2194/20000, ratio=0.110, iterations=4)
+print(result)  # ConsensusResult(model=ndarray, inliers=2194/20000, ratio=0.110, iterations=2928)
 result.model  # the line, (a, b, c) with a unit normal
 result.is_inlier  # (N,) bool, aligned with the input rows
 result.residuals  # (N,) residuals in the data's units
 
 runner.try_run(np.ones((50, 2)))  # None: every sample was degenerate; run() raises RuntimeError
+```
+
+Build the same settings from a config section instead, here with [DictConfigHandler](https://github.com/ry-yoshida-dev/DictConfigHandler):
+
+```yaml
+sample_consensus:
+  evaluator:
+    method: magsac_plus_plus
+    parameters:
+      threshold: 1.5
+  sampler:
+    method: prosac
+  final_optimizer:
+    method: iterative_refit
+    parameters:
+      iterations: 20
+  termination:
+    confidence: 0.999
+    max_iterations: 20000
+  seed: 0
+```
+
+```python
+from dictconfig_handler import DictConfigHandler
+
+from sample_consensus import SACRunnerConfig
+
+config = DictConfigHandler(cfg).build_dataclass(SACRunnerConfig, "sample_consensus")
+runner = config.build_runner(LineSolver(), LineResidualCalculator())
+result = runner.run(scene.points, ordering=np.argsort(row_costs))
 ```

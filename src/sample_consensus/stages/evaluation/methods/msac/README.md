@@ -8,5 +8,5 @@ M-estimator sample consensus: inliers cost their squared residual and outliers a
 
 | Component | Description |
 | --------- | ----------- |
-| [`evaluator_config.py`](./evaluator_config.py) | `MsacEvaluatorConfig`, the configuration |
+| [`evaluator_parameters.py`](./evaluator_parameters.py) | `MsacEvaluatorParameters`, the configuration |
 | [`threshold_evaluator.py`](./threshold_evaluator.py) | `MsacEvaluator`, the bound evaluator |

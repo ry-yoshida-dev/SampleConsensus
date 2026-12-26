@@ -1,3 +1,5 @@
+from .method import VerifierMethod
+from .method_config import VerifierMethodConfig
 from .methods import (
     ExhaustiveVerificationRun,
     ExhaustiveVerifier,
@@ -16,4 +18,6 @@ __all__ = [
     "SprtVerifier",
     "VerificationRun",
     "Verifier",
+    "VerifierMethod",
+    "VerifierMethodConfig",
 ]

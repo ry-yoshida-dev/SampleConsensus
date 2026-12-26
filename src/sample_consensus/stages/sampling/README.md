@@ -10,5 +10,6 @@ Which rows form each minimal sample, and, because it depends on how samples were
 | --------- | ----------- |
 | [`sampler.py`](./sampler.py) | `Sampler`, the configuration interface |
 | [`sample_stream.py`](./sample_stream.py) | `SampleStream`, one run's sample source and termination bound |
-| [`method.py`](./method.py) | `ConsensusSampling`, the choice of sampler |
+| [`method.py`](./method.py) | `SamplerMethod`, the choice of sampler |
+| [`method_config.py`](./method_config.py) | `SamplerMethodConfig`, a sampler and its parameters as a config section writes them |
 | [`methods/`](./methods/README.md) | Uniform and PROSAC sampling |

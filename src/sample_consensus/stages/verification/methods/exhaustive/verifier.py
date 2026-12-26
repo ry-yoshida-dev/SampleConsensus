@@ -6,13 +6,14 @@ from typing import override
 import numpy as np
 
 from .....fitting.problem import FittingProblem
+from ...method import VerifierMethod
 from ...verification_run import VerificationRun
 from ...verifier import Verifier
 from .verification_run import ExhaustiveVerificationRun
 
 
 @dataclass(frozen=True)
-class ExhaustiveVerifier(Verifier):
+class ExhaustiveVerifier(Verifier, method=VerifierMethod.EXHAUSTIVE):
     """
     Evaluate every hypothesis against every row.
 

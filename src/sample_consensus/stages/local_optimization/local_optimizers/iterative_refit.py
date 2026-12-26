@@ -8,12 +8,13 @@ import numpy as np
 from ....fitting.candidate import Candidate
 from ....fitting.problem import FittingProblem
 from ..local_optimizer import LocalOptimizer
+from ..method import LocalOptimizerMethod
 
 DEFAULT_ITERATIONS = 5
 
 
 @dataclass(frozen=True)
-class IterativeRefitLocalOptimizer(LocalOptimizer):
+class IterativeRefitLocalOptimizer(LocalOptimizer, method=LocalOptimizerMethod.ITERATIVE_REFIT):
     """
     Re-fit to the evaluator's weights while the loss decreases.
 

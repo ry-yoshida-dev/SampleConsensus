@@ -1,4 +1,4 @@
-from .evaluator_config import LmedsEvaluatorConfig
+from .evaluator_parameters import LmedsEvaluatorParameters
 from .model_evaluator import LmedsEvaluator
 
-__all__ = ["LmedsEvaluator", "LmedsEvaluatorConfig"]
+__all__ = ["LmedsEvaluator", "LmedsEvaluatorParameters"]

@@ -7,10 +7,11 @@ import pytest
 
 from sample_consensus import (
     BinomialTail,
-    ConsensusSampling,
     ProsacSampler,
     ProsacTermination,
     RejectionHistory,
+    Sampler,
+    SamplerMethod,
     TerminationCriterion,
     UniformSampler,
 )
@@ -273,8 +274,8 @@ def test_uniform_termination_discounts_rejected_good_models() -> None:
     assert stream.update(is_inlier, criterion, history) > exact
 
 
-def test_consensus_sampling_builds_its_sampler() -> None:
-    assert isinstance(ConsensusSampling.UNIFORM.build(), UniformSampler)
-    assert not ConsensusSampling.UNIFORM.is_ranked
-    assert ConsensusSampling.PROSAC.build() == ProsacSampler()
-    assert ConsensusSampling.PROSAC.is_ranked
+def test_build_default_builds_the_sampler_of_each_method() -> None:
+    assert Sampler.build_default(SamplerMethod.UNIFORM) == UniformSampler()
+    assert not SamplerMethod.UNIFORM.is_ranked
+    assert Sampler.build_default(SamplerMethod.PROSAC) == ProsacSampler()
+    assert SamplerMethod.PROSAC.is_ranked

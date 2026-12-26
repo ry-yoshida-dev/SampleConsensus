@@ -1,0 +1,3 @@
+method: sprt
+parameters:
+  model_cost: 200.0

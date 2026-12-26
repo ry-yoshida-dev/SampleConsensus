@@ -1,16 +1,16 @@
-from .lmeds import LmedsEvaluator, LmedsEvaluatorConfig
-from .magsac import MagsacEvaluator, MagsacEvaluatorConfig, MagsacKernel
-from .msac import MsacEvaluator, MsacEvaluatorConfig
-from .ransac import RansacEvaluator, RansacEvaluatorConfig
+from .lmeds import LmedsEvaluator, LmedsEvaluatorParameters
+from .magsac import MagsacEvaluator, MagsacEvaluatorParameters, MagsacKernel
+from .msac import MsacEvaluator, MsacEvaluatorParameters
+from .ransac import RansacEvaluator, RansacEvaluatorParameters
 
 __all__ = [
     "LmedsEvaluator",
-    "LmedsEvaluatorConfig",
+    "LmedsEvaluatorParameters",
     "MagsacEvaluator",
-    "MagsacEvaluatorConfig",
+    "MagsacEvaluatorParameters",
     "MagsacKernel",
     "MsacEvaluator",
-    "MsacEvaluatorConfig",
+    "MsacEvaluatorParameters",
     "RansacEvaluator",
-    "RansacEvaluatorConfig",
+    "RansacEvaluatorParameters",
 ]

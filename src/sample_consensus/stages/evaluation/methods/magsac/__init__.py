@@ -1,5 +1,5 @@
-from .evaluator_config import MagsacEvaluatorConfig
+from .evaluator_parameters import MagsacEvaluatorParameters
 from .kernel import MagsacKernel
 from .threshold_evaluator import MagsacEvaluator
 
-__all__ = ["MagsacEvaluator", "MagsacEvaluatorConfig", "MagsacKernel"]
+__all__ = ["MagsacEvaluator", "MagsacEvaluatorParameters", "MagsacKernel"]

@@ -1,0 +1,5 @@
+# threshold has no default: the largest residual of an inlier, in the residual's units.
+method: magsac_plus_plus
+parameters:
+  threshold: 1.0
+  marginalization_factor: 3.0

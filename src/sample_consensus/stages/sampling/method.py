@@ -2,22 +2,19 @@ from __future__ import annotations
 
 from enum import Enum
 
-from .methods import ProsacSampler, UniformSampler
-from .sampler import Sampler
 
-
-class ConsensusSampling(Enum):
+class SamplerMethod(Enum):
     """
     Which rows form the minimal samples of sample consensus.
 
-    Each member builds the default configuration of its sampler; construct the sampler
-    class directly to tune it further, such as the growth horizon of PROSAC.
+    Each member names its sampler in a config section; :meth:`Sampler.build_default`
+    builds its defaults.
 
     Attributes
     ----------
-    UNIFORM : ConsensusSampling
+    UNIFORM : SamplerMethod
         Samples drawn uniformly at random, ignoring any ranking of the rows.
-    PROSAC : ConsensusSampling
+    PROSAC : SamplerMethod
         PROSAC (Chum and Matas, 2005): samples drawn from the most reliable rows first, such
         as matches with the best scores, widening to all of them. The model is found in the
         first samples when the ranking correlates with correctness, and the run ends at
@@ -39,22 +36,7 @@ class ConsensusSampling(Enum):
             passed to :meth:`~sample_consensus.SACRunner.run` first.
         """
         match self:
-            case ConsensusSampling.UNIFORM:
+            case SamplerMethod.UNIFORM:
                 return False
-            case ConsensusSampling.PROSAC:
+            case SamplerMethod.PROSAC:
                 return True
-
-    def build(self) -> Sampler:
-        """
-        Return the default configuration of the sampler.
-
-        Returns
-        -------
-        Sampler
-            The sampler, to pass to `SACRunner` as ``sampler``.
-        """
-        match self:
-            case ConsensusSampling.UNIFORM:
-                return UniformSampler()
-            case ConsensusSampling.PROSAC:
-                return ProsacSampler()

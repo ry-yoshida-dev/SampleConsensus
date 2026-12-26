@@ -4,7 +4,8 @@ import math
 from dataclasses import dataclass
 from typing import override
 
-from ...evaluator_config import EvaluatorConfig
+from ...evaluator_parameters import EvaluatorParameters
+from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
 from ...threshold import Threshold
 from .threshold_evaluator import MagsacEvaluator
@@ -13,7 +14,7 @@ DEFAULT_MARGINALIZATION_FACTOR = 3.0
 
 
 @dataclass(frozen=True)
-class MagsacEvaluatorConfig(EvaluatorConfig):
+class MagsacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.MAGSAC_PLUS_PLUS):
     """
     MAGSAC++ (Barath, Noskova, Ivashechkin and Matas, 2020).
 
@@ -23,8 +24,8 @@ class MagsacEvaluatorConfig(EvaluatorConfig):
     IRLS weights (sigma-consensus++) drive local optimisation and the final re-fit.
 
     Two thresholds play two roles. ``threshold`` classifies rows into inliers and
-    outliers, exactly as it does for :class:`RansacEvaluatorConfig` and
-    :class:`MsacEvaluatorConfig`, so the evaluators are interchangeable. The
+    outliers, exactly as it does for :class:`RansacEvaluatorParameters` and
+    :class:`MsacEvaluatorParameters`, so the evaluators are interchangeable. The
     marginalisation range ``maximum_threshold = marginalization_factor * threshold``
     should be generous: when the true noise exceeds ``sigma_max`` the weights reject
     genuine inliers and the fit degrades, while a range that is too wide costs little, so

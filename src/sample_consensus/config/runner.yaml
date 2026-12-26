@@ -1,0 +1,30 @@
+# evaluator has no default: MAGSAC++ is an example, and its threshold has no default either.
+evaluator:
+  method: magsac_plus_plus
+  parameters:
+    threshold: 1.0
+    marginalization_factor: 3.0
+sampler:
+  method: uniform
+  parameters: {}
+verifier:
+  method: sprt
+  parameters:
+    model_cost: 200.0
+local_optimizer:
+  method: lo_plus
+  parameters:
+    inner_iterations: 10
+    sample_size_multiplier: 7
+    threshold_multiplier: 3.0
+    least_squares_iterations: 4
+final_optimizer:
+  method: iterative_refit
+  parameters:
+    iterations: 10
+termination:
+  confidence: 0.99
+  max_iterations: 10000
+batch_size: 64
+initial_batch_size: 4
+seed: null

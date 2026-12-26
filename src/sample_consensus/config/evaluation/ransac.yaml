@@ -1,0 +1,4 @@
+# threshold has no default: the largest residual of an inlier, in the residual's units.
+method: ransac
+parameters:
+  threshold: 1.0

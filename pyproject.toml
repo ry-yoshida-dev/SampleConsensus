@@ -21,6 +21,7 @@ dependencies = [
   "numpy>=2.2",
   "array-sampling[numpy] @ git+https://github.com/ry-yoshida-dev/RandomSample.git",
   "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@9000dfb88da405c2bff976895afdfff6a76096b4",
+  "dataclass-initializer @ git+https://github.com/ry-yoshida-dev/DataclassInitializer.git@2d80f056935ae545f61230bdefd7dbf47382bf65",
 ]
 
 [project.optional-dependencies]
@@ -29,6 +30,7 @@ dev = [
   "mypy>=1.12",
   "ruff>=0.5",
   "basedpyright>=1.20",
+  "dictconfig-handler @ git+https://github.com/ry-yoshida-dev/DictConfigHandler.git@96b0b584648362812e3e9eb847f93c3fbbb1a67f",
 ]
 
 [project.urls]
@@ -39,7 +41,7 @@ Homepage = "https://github.com/ry-yoshida-dev/SampleConsensus"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sample_consensus = ["py.typed"]
+sample_consensus = ["py.typed", "config/*.yaml", "config/*/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

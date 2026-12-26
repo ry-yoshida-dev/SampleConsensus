@@ -10,7 +10,7 @@ from ..fitting.candidate import Candidate
 from ..fitting.problem import FittingProblem
 from ..fitting.residual_calculator import ResidualCalculator
 from ..fitting.solver import Solver
-from ..stages.evaluation import EvaluatorConfig, ModelEvaluator
+from ..stages.evaluation import EvaluatorParameters, ModelEvaluator
 from ..stages.local_optimization import (
     IterativeRefitLocalOptimizer,
     LocalOptimizer,
@@ -35,7 +35,7 @@ class SACRunner[DataT, ModelT]:
 
     - ``solver`` — how model parameters are computed from rows;
     - ``residual_calculator`` — how far a row lies from a model;
-    - ``evaluator_config`` — how residuals rank models (RANSAC, MSAC, LMedS, MAGSAC++);
+    - ``evaluator`` — how residuals rank models (RANSAC, MSAC, LMedS, MAGSAC++);
     - ``sampler`` — which rows form each minimal sample (uniform, PROSAC);
     - ``verifier`` — how hypotheses are checked against the rows (exhaustive, SPRT);
     - ``local_optimizer`` and ``final_optimizer`` — how a new best model and the
@@ -62,7 +62,7 @@ class SACRunner[DataT, ModelT]:
         Computes model parameters from rows.
     residual_calculator : ResidualCalculator
         Measures the distance from rows to models.
-    evaluator_config : EvaluatorConfig
+    evaluator : EvaluatorParameters
         Rule ranking models and classifying rows.
     sampler : Sampler
         Strategy choosing minimal samples.
@@ -86,7 +86,7 @@ class SACRunner[DataT, ModelT]:
 
     solver: Solver[DataT, ModelT]
     residual_calculator: ResidualCalculator
-    evaluator_config: EvaluatorConfig
+    evaluator: EvaluatorParameters
     sampler: Sampler = field(default_factory=UniformSampler)
     verifier: Verifier = field(default_factory=SprtVerifier)
     local_optimizer: LocalOptimizer = field(default_factory=LoPlusLocalOptimizer)
@@ -99,16 +99,37 @@ class SACRunner[DataT, ModelT]:
     seed: int | None = None
 
     def __post_init__(self) -> None:
-        if self.batch_size < 1:
-            raise ValueError(f"batch_size must be at least 1, got {self.batch_size}")
-        if not 1 <= self.initial_batch_size <= self.batch_size:
+        """Validate the batch sizes."""
+        SACRunner.validate_batch_sizes(self.batch_size, self.initial_batch_size)
+
+    @staticmethod
+    def validate_batch_sizes(batch_size: int, initial_batch_size: int) -> None:
+        """
+        Check that batches can start at one size and double up to another.
+
+        Parameters
+        ----------
+        batch_size : int
+            Largest number of minimal samples processed together.
+        initial_batch_size : int
+            Number of samples in the first batch.
+
+        Raises
+        ------
+        ValueError
+            If ``batch_size`` is below one or ``initial_batch_size`` does not lie
+            between one and ``batch_size``.
+        """
+        if batch_size < 1:
+            raise ValueError(f"batch_size must be at least 1, got {batch_size}")
+        if not 1 <= initial_batch_size <= batch_size:
             raise ValueError(
-                f"initial_batch_size must lie between 1 and batch_size {self.batch_size}, "
-                + f"got {self.initial_batch_size}"
+                f"initial_batch_size must lie between 1 and batch_size {batch_size}, "
+                + f"got {initial_batch_size}"
             )
 
     @cached_property
-    def evaluator(self) -> ModelEvaluator:
+    def model_evaluator(self) -> ModelEvaluator:
         """
         The evaluator bound to the solver and residual, built once and reused across calls.
 
@@ -117,7 +138,7 @@ class SACRunner[DataT, ModelT]:
         ModelEvaluator
             Evaluator for this residual calculator's residuals.
         """
-        return self.evaluator_config.bind(
+        return self.evaluator.bind(
             self.solver.sample_size, self.residual_calculator.degrees_of_freedom
         )
 
@@ -204,7 +225,7 @@ class SACRunner[DataT, ModelT]:
         sample_size = self.solver.sample_size
         if data_count < sample_size:
             raise ValueError(f"fitting needs at least {sample_size} rows, got {data_count}")
-        problem = FittingProblem(self.solver, self.residual_calculator, self.evaluator, rows)
+        problem = FittingProblem(self.solver, self.residual_calculator, self.model_evaluator, rows)
         generator = np.random.default_rng(self.seed)
         stream = self.sampler.start(
             self._resolved_ordering(ordering, data_count), sample_size, generator
@@ -228,11 +249,11 @@ class SACRunner[DataT, ModelT]:
                 # The verifier's guarantee concerns models drawn from minimal samples, so it
                 # is designed for the candidate's inlier count, not the optimized model's.
                 tested_inlier_count = int(
-                    np.count_nonzero(self.evaluator.classify(candidate.residuals))
+                    np.count_nonzero(self.model_evaluator.classify(candidate.residuals))
                 )
                 verification.observe_best(tested_inlier_count)
                 best = self.local_optimizer.optimize(candidate, problem, generator)
-                is_inlier = self.evaluator.classify(best.residuals)
+                is_inlier = self.model_evaluator.classify(best.residuals)
             if best is not None and (
                 is_improved or verification.design_count != planned_design_count
             ):
@@ -247,7 +268,7 @@ class SACRunner[DataT, ModelT]:
         best = self.final_optimizer.optimize(best, problem, generator)
         return ConsensusResult(
             model=self.solver.to_model(best.parameters),
-            is_inlier=self.evaluator.classify(best.residuals),
+            is_inlier=self.model_evaluator.classify(best.residuals),
             residuals=best.residuals,
             loss=best.loss,
             iteration_count=iteration,

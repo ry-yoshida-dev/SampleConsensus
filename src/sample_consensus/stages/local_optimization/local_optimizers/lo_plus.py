@@ -10,6 +10,7 @@ from array_sampling.batch import BatchIndexSampler
 from ....fitting.candidate import Candidate
 from ....fitting.problem import FittingProblem
 from ..local_optimizer import LocalOptimizer
+from ..method import LocalOptimizerMethod
 
 DEFAULT_INNER_ITERATIONS = 10
 DEFAULT_SAMPLE_SIZE_MULTIPLIER = 7
@@ -18,7 +19,7 @@ DEFAULT_LEAST_SQUARES_ITERATIONS = 4
 
 
 @dataclass(frozen=True)
-class LoPlusLocalOptimizer(LocalOptimizer):
+class LoPlusLocalOptimizer(LocalOptimizer, method=LocalOptimizerMethod.LO_PLUS):
     """
     LO+ (Lebeda, Matas and Chum, 2012): an inner RANSAC on non-minimal samples, then
     iterative least squares with a shrinking threshold.
