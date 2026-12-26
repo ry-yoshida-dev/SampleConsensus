@@ -19,9 +19,9 @@ classifiers = [
 ]
 dependencies = [
   "numpy>=2.2",
-  "array-sampling[numpy] @ git+https://github.com/ry-yoshida-dev/RandomSample.git@c7fa18c5ea6eb5b53f878cf9a960bd30e9428ac9",
-  "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@9000dfb88da405c2bff976895afdfff6a76096b4",
-  "dataclass-initializer @ git+https://github.com/ry-yoshida-dev/DataclassInitializer.git@2d80f056935ae545f61230bdefd7dbf47382bf65",
+  "array-sampling[numpy]>=0.1.0",
+  "array-type>=0.1.0",
+  "dataclass-initializer>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +30,7 @@ dev = [
   "mypy>=1.12",
   "ruff>=0.5",
   "basedpyright>=1.20",
-  "dictconfig-handler @ git+https://github.com/ry-yoshida-dev/DictConfigHandler.git@96b0b584648362812e3e9eb847f93c3fbbb1a67f",
+  "dictconfig-handler>=0.2.0",
 ]
 
 [project.urls]
@@ -76,3 +76,15 @@ reportExplicitAny = true
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = {array-sampling = false, array-type = false, dataclass-initializer = false, dictconfig-handler = false}
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+explicit = true
+
+[tool.uv.sources]
+array-sampling = {index = "ry-yoshida-dev"}
+array-type = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
