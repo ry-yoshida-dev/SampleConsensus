@@ -81,7 +81,6 @@ exclude-newer-package = {array-sampling = false, array-type = false, dataclass-i
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
 url = "https://ry-yoshida-dev.github.io/python-index/simple/"
-explicit = true
 
 [tool.uv.sources]
 array-sampling = {index = "ry-yoshida-dev"}
