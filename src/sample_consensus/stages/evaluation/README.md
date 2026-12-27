@@ -15,5 +15,5 @@ An `EvaluatorMethodConfig` builds the parameters of a method from a config secti
 | [`threshold_evaluator.py`](./threshold_evaluator.py) | `ThresholdEvaluator`, the evaluators with a fixed threshold and a per-row loss, which sequential verification needs |
 | [`method.py`](./method.py) | `EvaluatorMethod`, the choice of rule |
 | [`method_config.py`](./method_config.py) | `EvaluatorMethodConfig`, a rule and its parameters as a config section writes them |
-| [`threshold.py`](./threshold.py) | `Threshold`, validation shared by the threshold-based rules |
+| [`threshold_validator.py`](./threshold_validator.py) | `ThresholdValidator`, validation shared by the threshold-based rules |
 | [`methods/`](./methods/README.md) | RANSAC, MSAC, LMedS and MAGSAC++ |

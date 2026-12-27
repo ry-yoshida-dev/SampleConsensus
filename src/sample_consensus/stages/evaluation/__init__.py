@@ -15,8 +15,8 @@ from .methods import (
     RansacEvaluatorParameters,
 )
 from .model_evaluator import ModelEvaluator
-from .threshold import Threshold
 from .threshold_evaluator import ThresholdEvaluator
+from .threshold_validator import ThresholdValidator
 
 __all__ = [
     "EvaluatorMethod",
@@ -32,6 +32,6 @@ __all__ = [
     "MsacEvaluatorParameters",
     "RansacEvaluator",
     "RansacEvaluatorParameters",
-    "Threshold",
     "ThresholdEvaluator",
+    "ThresholdValidator",
 ]

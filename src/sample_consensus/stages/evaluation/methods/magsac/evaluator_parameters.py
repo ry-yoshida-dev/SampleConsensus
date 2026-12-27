@@ -9,7 +9,7 @@ from typing import override
 from ...evaluator_parameters import EvaluatorParameters
 from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
-from ...threshold import Threshold
+from ...threshold_validator import ThresholdValidator
 from .threshold_evaluator import MagsacEvaluator
 
 DEFAULT_MARGINALIZATION_FACTOR = 3.0
@@ -53,7 +53,7 @@ class MagsacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.MAGS
 
     def __post_init__(self) -> None:
         """Validate the fields."""
-        Threshold.validate(self.threshold)
+        ThresholdValidator.validate(self.threshold)
         if not (math.isfinite(self.marginalization_factor) and self.marginalization_factor >= 1.0):
             raise ValueError(
                 "marginalization_factor must be a finite number of at least 1, got "

@@ -8,7 +8,7 @@ from typing import override
 from ...evaluator_parameters import EvaluatorParameters
 from ...method import EvaluatorMethod
 from ...model_evaluator import ModelEvaluator
-from ...threshold import Threshold
+from ...threshold_validator import ThresholdValidator
 from .threshold_evaluator import RansacEvaluator
 
 
@@ -31,7 +31,7 @@ class RansacEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.RANS
 
     def __post_init__(self) -> None:
         """Validate the fields."""
-        Threshold.validate(self.threshold)
+        ThresholdValidator.validate(self.threshold)
 
     @override
     def bind(self, sample_size: int, degrees_of_freedom: int) -> ModelEvaluator:

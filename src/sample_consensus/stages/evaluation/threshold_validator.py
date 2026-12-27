@@ -1,11 +1,11 @@
-"""``Threshold``, validation shared by the threshold-based rules."""
+"""``ThresholdValidator``, validation shared by the threshold-based rules."""
 
 from __future__ import annotations
 
 import math
 
 
-class Threshold:
+class ThresholdValidator:
     """Validation shared by every evaluator configuration that takes an inlier threshold."""
 
     @staticmethod
