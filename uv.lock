@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-20T23:47:53.328495Z"
+exclude-newer = "2026-12-20T23:47:58.668848Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -569,7 +569,7 @@ wheels = [
 
 [[package]]
 name = "sample-consensus"
-version = "0.2.1"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-sampling", extra = ["numpy"] },
