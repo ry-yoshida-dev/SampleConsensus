@@ -16,7 +16,7 @@ class EvaluatorParameters(ABC):
     Configuration of a model evaluator, independent of any solver.
 
     Some evaluators depend on the model: MAGSAC++ on the residual's degrees of freedom,
-    LMedS on the minimal sample size. :meth:`bind` supplies those once, and
+    LMedS on them and on the minimal sample size. :meth:`bind` supplies those once, and
     returns the :class:`ModelEvaluator` the estimation loop calls.
 
     Each concrete subclass of the package names its method in the class statement,

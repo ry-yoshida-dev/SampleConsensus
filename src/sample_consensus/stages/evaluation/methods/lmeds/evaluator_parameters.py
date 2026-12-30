@@ -31,11 +31,11 @@ class LmedsEvaluatorParameters(EvaluatorParameters, method=EvaluatorMethod.LMEDS
         sample_size : int
             Number of rows in a minimal sample.
         degrees_of_freedom : int
-            Degrees of freedom of the residual. Unused.
+            Degrees of freedom of the residual, which convert its median to a noise scale.
 
         Returns
         -------
         ModelEvaluator
             Least-median evaluator.
         """
-        return LmedsEvaluator(sample_size=sample_size)
+        return LmedsEvaluator(sample_size=sample_size, degrees_of_freedom=degrees_of_freedom)

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import functools
+from dataclasses import dataclass, field
 from typing import override
 
 import numpy as np
 from array_type import BoolArray, Float64Array
 
+from .....special.chi_distribution import ChiDistribution
 from ...model_evaluator import ModelEvaluator
 
-GAUSSIAN_MAD_SCALE = 1.4826
 SMALL_SAMPLE_CORRECTION = 5.0
 INLIER_SIGMA_MULTIPLE = 2.5
 
@@ -20,14 +21,57 @@ class LmedsEvaluator(ModelEvaluator):
     """
     Median of squared residuals, with Rousseeuw's robust scale for classification.
 
+    Rousseeuw's constants assume a residual with one degree of freedom, the absolute
+    value of a Gaussian error. A residual that is the length of a longer error is
+    chi-distributed, so both constants are taken from the quantiles of its own
+    distribution, which reproduce his for one degree of freedom.
+
     Attributes
     ----------
     sample_size : int
         Number of rows in a minimal sample, which enters the small-sample correction of
         the scale estimate.
+    degrees_of_freedom : int
+        Degrees of freedom of the residual, as declared by
+        :attr:`~sample_consensus.ResidualCalculator.degrees_of_freedom`.
+    median_scale : float
+        Noise standard deviation over the median residual, ``1.4826`` for one degree of
+        freedom, derived.
+    inlier_multiple : float
+        Largest residual of an inlier in standard deviations, ``2.5`` for one degree of
+        freedom and the residual as probable for more, derived.
     """
 
     sample_size: int
+    degrees_of_freedom: int = 1
+    median_scale: float = field(init=False, repr=False)
+    inlier_multiple: float = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        """Validate the fields and derive the rest."""
+        median_scale, inlier_multiple = self._constants(self.degrees_of_freedom)
+        object.__setattr__(self, "median_scale", median_scale)
+        object.__setattr__(self, "inlier_multiple", inlier_multiple)
+
+    @staticmethod
+    @functools.cache
+    def _constants(degrees_of_freedom: int) -> tuple[float, float]:
+        """
+        Scale of the median residual and inlier bound of a chi distribution.
+
+        Parameters
+        ----------
+        degrees_of_freedom : int
+            Degrees of freedom of the residual.
+
+        Returns
+        -------
+        tuple[float, float]
+            ``median_scale`` and ``inlier_multiple``.
+        """
+        distribution = ChiDistribution(degrees_of_freedom)
+        inlier_probability = ChiDistribution(1).cdf(INLIER_SIGMA_MULTIPLE)
+        return (1.0 / distribution.quantile(0.5), distribution.quantile(inlier_probability))
 
     @override
     def loss(self, residuals: Float64Array) -> Float64Array:
@@ -54,11 +98,12 @@ class LmedsEvaluator(ModelEvaluator):
     @override
     def classify(self, residuals: Float64Array) -> BoolArray:
         """
-        Accept the rows within ``2.5`` robust standard deviations.
+        Accept the rows within ``inlier_multiple`` robust standard deviations.
 
-        The scale is ``1.4826 * (1 + 5 / (N - m)) * sqrt(median(r^2))`` (Rousseeuw and
-        Leroy, 1987): the median absolute residual converted to a Gaussian standard
-        deviation, inflated for small data sets.
+        The scale is ``median_scale * (1 + 5 / (N - m)) * sqrt(median(r^2))`` (Rousseeuw
+        and Leroy, 1987): the median residual converted to a Gaussian standard deviation,
+        inflated for small data sets. A model that cannot explain half the rows has an
+        infinite median and no scale, and accepts none.
 
         Parameters
         ----------
@@ -70,7 +115,10 @@ class LmedsEvaluator(ModelEvaluator):
         BoolArray
             ``True`` for inliers, shape ``(N,)``.
         """
-        return residuals <= INLIER_SIGMA_MULTIPLE * self.scale(residuals)
+        scale = self.scale(residuals)
+        if not np.isfinite(scale):
+            return np.zeros(residuals.shape, dtype=np.bool_)
+        return residuals <= self.inlier_multiple * scale
 
     @override
     def weights(self, residuals: Float64Array) -> Float64Array:
@@ -106,7 +154,7 @@ class LmedsEvaluator(ModelEvaluator):
         redundancy = max(int(residuals.shape[0]) - self.sample_size, 1)
         median_square = float(self._median_square(residuals))
         correction = 1.0 + SMALL_SAMPLE_CORRECTION / redundancy
-        return GAUSSIAN_MAD_SCALE * correction * float(np.sqrt(median_square))
+        return self.median_scale * correction * float(np.sqrt(median_square))
 
     @staticmethod
     def _median_square(residuals: Float64Array) -> Float64Array:

@@ -52,6 +52,33 @@ def test_lmeds_scale_recovers_gaussian_noise() -> None:
     assert not bool(np.any(is_inlier[20_000:]))
 
 
+@pytest.mark.parametrize("degrees", [1, 2, 3, 4])
+def test_lmeds_scale_and_inliers_follow_the_degrees_of_freedom(degrees: int) -> None:
+    errors = np.random.default_rng(1).normal(0.0, 2.0, (50_000, degrees))
+    residuals = np.linalg.norm(errors, axis=1)
+    evaluator = LmedsEvaluatorParameters().bind(4, degrees)
+    assert isinstance(evaluator, LmedsEvaluator)
+    assert evaluator.scale(residuals) == pytest.approx(2.0, rel=0.02)
+    # The two-sided probability of 2.5 standard deviations of a Gaussian.
+    assert float(np.mean(evaluator.classify(residuals))) == pytest.approx(0.9876, abs=0.003)
+
+
+def test_lmeds_keeps_the_constants_of_rousseeuw_for_one_degree_of_freedom() -> None:
+    evaluator = LmedsEvaluator(sample_size=2)
+    assert evaluator.median_scale == pytest.approx(1.4826, rel=1e-5)
+    assert evaluator.inlier_multiple == pytest.approx(2.5, rel=1e-12)
+
+
+def test_lmeds_accepts_no_row_of_a_model_that_cannot_explain_half_of_them() -> None:
+    evaluator = LmedsEvaluator(sample_size=2)
+    residuals = np.array([0.0, 0.0, 0.1, np.inf, np.inf, np.inf, np.inf])
+    assert not bool(np.any(evaluator.classify(residuals)))
+    np.testing.assert_array_equal(evaluator.weights(residuals), 0.0)
+    np.testing.assert_array_equal(
+        evaluator.classify(np.array([0.0, 0.1, 0.1, 0.1, np.inf])), [1, 1, 1, 1, 0]
+    )
+
+
 def test_magsac_loss_rises_from_zero_to_one() -> None:
     evaluator = MagsacEvaluatorParameters(threshold=2.0).bind(4, 4)
     residuals = np.linspace(0.0, 8.0, 801)
