@@ -114,9 +114,10 @@ class FittingProblem[DataT, ModelT]:
             losses = self.evaluator.loss(residuals)
             winner = int(np.argmin(losses))
             if best is None or float(losses[winner]) < best.loss:
+                # A copy, so that the result does not keep the whole block alive.
                 best = Candidate(
-                    parameters=parameters[start + winner],
-                    residuals=residuals[winner],
+                    parameters=parameters[start + winner].copy(),
+                    residuals=residuals[winner].copy(),
                     loss=float(losses[winner]),
                 )
         return best

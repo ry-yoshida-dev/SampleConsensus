@@ -11,6 +11,8 @@ from array_type import Float64Array
 
 THRESHOLD_TOLERANCE = 1e-12
 EXPONENT_TOLERANCE = 1e-12
+# Below this gain a test cannot be told from no test in double precision.
+MINIMUM_GAIN = 1e-12
 MAXIMUM_STEP_COUNT = 100
 
 
@@ -33,7 +35,8 @@ class SprtDesign:
     + delta log(delta / epsilon)``, ``t_M`` the cost of computing the models of one
     sample in row verifications, and ``m_S`` the average number of models per sample.
     A design with infinite ``A`` never rejects; it stands for the periods in which no
-    test is possible, before the first model or while ``delta >= epsilon``.
+    test is possible, before the first model or while ``delta`` is not clearly
+    below ``epsilon``.
 
     Attributes
     ----------
@@ -74,7 +77,8 @@ class SprtDesign:
         Returns
         -------
         SprtDesign
-            The optimal design.
+            The optimal design, or an inactive one when the ratios are too close for a test
+            to tell a good model from a bad one.
 
         Raises
         ------
@@ -89,7 +93,10 @@ class SprtDesign:
         divergence = (1.0 - false_inlier_ratio) * math.log(
             (1.0 - false_inlier_ratio) / (1.0 - inlier_ratio)
         ) + false_inlier_ratio * math.log(false_inlier_ratio / inlier_ratio)
-        offset = model_cost * divergence / models_per_sample + 1.0
+        gain = model_cost * divergence / models_per_sample
+        if gain < MINIMUM_GAIN:
+            return cls.inactive(inlier_ratio, false_inlier_ratio)
+        offset = gain + 1.0
         # Newton on the convex, increasing f(A) = A - K - log A converges quadratically:
         # the start K + log K lies just below the root, the first step overshoots it,
         # and the iterates then descend onto it monotonically.

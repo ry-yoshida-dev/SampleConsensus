@@ -166,6 +166,19 @@ def test_sequential_verifier_falls_back_to_exhaustive_for_lmeds(line_scene: Line
     assert isinstance(run, ExhaustiveVerificationRun)
 
 
+@pytest.mark.parametrize("gap", [1e-9, 1e-10, 1e-12])
+def test_no_test_is_designed_for_ratios_too_close_to_tell_apart(gap: float) -> None:
+    design = SprtDesign.optimal(0.5, 0.5 - gap, model_cost=200.0, models_per_sample=1.0)
+    assert not design.is_active
+
+
+def test_the_best_candidate_does_not_keep_its_block_alive(line_scene: LineScene) -> None:
+    candidate = _problem(line_scene).best_of(_hypotheses(line_scene, 16, seed=0))
+    assert candidate is not None
+    assert candidate.residuals.base is None
+    assert candidate.parameters.base is None
+
+
 def test_sequential_run_waits_for_a_model_and_pools_its_delta_estimates(
     line_scene: LineScene,
 ) -> None:

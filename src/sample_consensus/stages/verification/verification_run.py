@@ -64,12 +64,15 @@ class VerificationRun(ABC):
     @abstractmethod
     def observe_best(self, inlier_count: int) -> None:
         """
-        Learn the inlier count of a new best model, after local optimisation.
+        Learn the inlier count of the hypothesis that became the best model.
+
+        It is the count before local optimisation, since verification meets models solved
+        from minimal samples.
 
         Parameters
         ----------
         inlier_count : int
-            Number of rows the new best model accepts.
+            Number of rows the hypothesis accepts.
         """
 
     @abstractmethod
