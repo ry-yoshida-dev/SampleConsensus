@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 
@@ -20,12 +21,14 @@ class ProsacSchedule:
 
     Out of ``T_N`` uniform samples, ``T_n = T_N * C(n, m) / C(N, m)`` would on average
     contain only rows among the ``n`` best, and stage ``n`` draws ``ceil(T_n - T_(n-1))``
-    samples. The cumulative stage boundaries ``T'_n`` and the smallest non-random
-    inlier count of every pool depend only on the population, the sample size and the
-    sampler's configuration, so they are built once per such combination and shared by
-    every run, read-only. The inlier counts serve only the termination by a non-random
-    pool, so they are computed on first use: their binomial tails cost more than the
-    rest of a short run.
+    samples. ``T_N`` is the growth horizon, but at most the number ``C(N, m)`` of distinct
+    samples: beyond it every stage would repeat its few samples, and a small data set
+    would spend its whole run on the best-ranked rows. The cumulative stage boundaries
+    ``T'_n`` and the smallest non-random inlier count of every pool depend only on the
+    population, the sample size and the sampler's configuration, so they are built once
+    per such combination and shared by every run, read-only. The inlier counts serve only
+    the termination by a non-random pool, so they are computed on first use: their
+    binomial tails cost more than the rest of a short run.
 
     Attributes
     ----------
@@ -82,7 +85,7 @@ class ProsacSchedule:
         sample_size : int
             Rows per sample ``m``.
         growth_horizon : int
-            ``T_N``.
+            Largest ``T_N``.
         chance_consistency : float
             Probability that a row is consistent with a wrong model.
         significance : float
@@ -95,7 +98,8 @@ class ProsacSchedule:
         """
         pool_sizes = np.arange(sample_size, population + 1, dtype=np.float64)
         offsets = np.arange(sample_size, dtype=np.float64)
-        expected_counts = growth_horizon * np.prod(
+        horizon = min(growth_horizon, math.comb(population, sample_size))
+        expected_counts = horizon * np.prod(
             (pool_sizes[:, np.newaxis] - offsets) / (population - offsets),
             axis=1,
         )

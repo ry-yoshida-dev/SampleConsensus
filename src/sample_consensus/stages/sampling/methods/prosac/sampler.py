@@ -39,7 +39,8 @@ class ProsacSampler(Sampler, method=SamplerMethod.PROSAC):
     ----------
     growth_horizon : int
         Number of samples over which the sampling pool grows from the minimal sample to
-        all rows. Smaller values trust the ranking less.
+        all rows, or the number of distinct samples if that is smaller. Smaller values
+        trust the ranking less.
     chance_consistency : float
         Probability that a row is consistent with a wrong model, used by the
         non-randomness condition for termination. It grows with the inlier threshold

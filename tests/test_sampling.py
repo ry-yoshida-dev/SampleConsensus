@@ -63,6 +63,22 @@ def test_prosac_falls_back_to_uniform_sampling_after_its_horizon() -> None:
     assert bool(np.all(np.diff(late, axis=1) != 0))
 
 
+@pytest.mark.parametrize("termination", ProsacTermination)
+@pytest.mark.parametrize("population", [15, 30])
+def test_prosac_leaves_the_best_ranked_rows_of_small_data(
+    termination: ProsacTermination, population: int
+) -> None:
+    stream = ProsacSampler(termination=termination).start(
+        np.arange(population), 2, np.random.default_rng(0)
+    )
+    assert isinstance(stream, ProsacStream)
+    # A stage draws the number of distinct samples with its newest row, but for rounding up.
+    draws = np.diff(stream.schedule.stage_boundaries)
+    assert bool(np.all(draws <= np.arange(3, population + 1)))
+    distinct_count = math.comb(population, 2)
+    assert np.unique(stream.sample(distinct_count)).shape[0] == population
+
+
 def test_prosac_rejects_an_invalid_growth_horizon() -> None:
     with pytest.raises(ValueError, match="growth_horizon"):
         _ = ProsacSampler(growth_horizon=0)
