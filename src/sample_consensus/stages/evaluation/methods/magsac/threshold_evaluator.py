@@ -92,7 +92,7 @@ class MagsacEvaluator(ThresholdEvaluator):
                 "MAGSAC++ needs residuals with at least 1 degree of freedom, got "
                 + f"{self.degrees_of_freedom}"
             )
-        kernel = MagsacKernel.of(self.degrees_of_freedom)
+        kernel = MagsacKernel.from_degrees_of_freedom(self.degrees_of_freedom)
         scale = self.maximum_threshold
         near_function = kernel.near_weight_function
         object.__setattr__(self, "kernel", kernel)

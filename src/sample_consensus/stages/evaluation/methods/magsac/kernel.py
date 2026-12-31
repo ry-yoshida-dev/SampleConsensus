@@ -138,7 +138,7 @@ class MagsacKernel:
 
     @classmethod
     @functools.cache
-    def of(cls, degrees_of_freedom: int) -> MagsacKernel:
+    def from_degrees_of_freedom(cls, degrees_of_freedom: int) -> MagsacKernel:
         """
         Return the shared kernel for ``degrees_of_freedom``, tabulated on first use.
 

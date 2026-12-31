@@ -181,24 +181,24 @@ def test_magsac_kernel_is_tabulated_once_per_degree_of_freedom_and_shared() -> N
     wide = MagsacEvaluatorParameters(threshold=9.0, marginalization_factor=5.0).bind(7, 2)
     assert isinstance(narrow, MagsacEvaluator)
     assert isinstance(wide, MagsacEvaluator)
-    assert narrow.kernel is wide.kernel is MagsacKernel.of(2)
-    assert MagsacKernel.of(3) is not MagsacKernel.of(2)
+    assert narrow.kernel is wide.kernel is MagsacKernel.from_degrees_of_freedom(2)
+    assert MagsacKernel.from_degrees_of_freedom(3) is not MagsacKernel.from_degrees_of_freedom(2)
     assert narrow.loss_function.values is wide.loss_function.values
     assert not narrow.kernel.loss_function.values.flags.writeable
     assert not narrow.kernel.weight_function.values.flags.writeable
     assert narrow.loss_function.end == pytest.approx(2.1)
     assert wide.loss_function.end == pytest.approx(45.0)
     with pytest.raises(ValueError, match="degree of freedom"):
-        _ = MagsacKernel.of(0)
+        _ = MagsacKernel.from_degrees_of_freedom(0)
 
 
 def test_magsac_kernel_near_table_exists_only_for_one_degree_of_freedom() -> None:
-    kernel = MagsacKernel.of(1)
+    kernel = MagsacKernel.from_degrees_of_freedom(1)
     assert kernel.near_weight_function is not None
     assert kernel.log_weight_slope > 0.0
     assert kernel.weight_floor > 0.0
-    assert MagsacKernel.of(2).near_weight_function is None
-    assert MagsacKernel.of(2).log_weight_slope == 0.0
+    assert MagsacKernel.from_degrees_of_freedom(2).near_weight_function is None
+    assert MagsacKernel.from_degrees_of_freedom(2).log_weight_slope == 0.0
     np.testing.assert_allclose(kernel.exact_loss(np.array([0.0, 1.0, 2.0])), [0.0, 1.0, 1.0])
     np.testing.assert_allclose(kernel.exact_weights(np.array([0.0, 1.0])), [1.0, 0.0])
 
