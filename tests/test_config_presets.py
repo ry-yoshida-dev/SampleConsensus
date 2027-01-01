@@ -157,6 +157,29 @@ def test_method_configs_reject_unknown_methods_and_parameters() -> None:
         _ = EvaluatorMethodConfig(EvaluatorMethod.MSAC, {"threshold": -1.0})
 
 
+def test_method_configs_are_equal_when_they_build_equal_parameters() -> None:
+    written_out = EvaluatorMethodConfig(
+        EvaluatorMethod.MAGSAC_PLUS_PLUS, {"threshold": 2.0, "marginalization_factor": 3.0}
+    )
+    assert written_out == EvaluatorMethodConfig(
+        EvaluatorMethod.MAGSAC_PLUS_PLUS, {"threshold": 2.0}
+    )
+    assert written_out != EvaluatorMethodConfig(
+        EvaluatorMethod.MAGSAC_PLUS_PLUS, {"threshold": 2.5}
+    )
+    assert written_out != EvaluatorMethodConfig(EvaluatorMethod.MSAC, {"threshold": 2.0})
+    assert written_out != SamplerMethodConfig(SamplerMethod.UNIFORM)
+
+
+def test_a_method_of_any_stage_takes_one_type_only() -> None:
+    with pytest.raises(TypeError, match="already has parameters"):
+        _ = type("Duplicate", (LmedsEvaluatorParameters,), {}, method=EvaluatorMethod.LMEDS)
+    with pytest.raises(TypeError, match="already has a local optimizer"):
+        _ = type("Duplicate", (LoPlusLocalOptimizer,), {}, method=LocalOptimizerMethod.LO_PLUS)
+    with pytest.raises(TypeError, match="already has a verifier"):
+        _ = type("Duplicate", (SprtVerifier,), {}, method=VerifierMethod.SPRT)
+
+
 def test_runner_config_validates_batch_sizes() -> None:
     evaluator = EvaluatorMethodConfig(EvaluatorMethod.LMEDS)
     with pytest.raises(ValueError, match="initial_batch_size"):

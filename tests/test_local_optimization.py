@@ -131,3 +131,21 @@ def test_build_default_builds_the_local_optimizer_of_each_method() -> None:
         LocalOptimizer.build_default(LocalOptimizerMethod.ITERATIVE_REFIT)
         == IterativeRefitLocalOptimizer()
     )
+
+
+def test_a_single_least_squares_step_weighs_by_the_unscaled_residuals(
+    line_scene: LineScene,
+) -> None:
+    problem, candidate = _rough_candidate(
+        line_scene, MsacEvaluatorParameters(threshold=1.5), LineSolver()
+    )
+    optimizer = LoPlusLocalOptimizer(inner_iterations=0, least_squares_iterations=1)
+    optimized = optimizer.optimize(candidate, problem, np.random.default_rng(0))
+    is_near = candidate.residuals <= 1.5
+    expected = LineSolver().solve_weighted(
+        line_scene.points[is_near], np.ones(np.count_nonzero(is_near))
+    )
+    assert expected is not None
+    np.testing.assert_allclose(
+        LineSolver().to_model(optimized.parameters), LineSolver().to_model(expected)
+    )

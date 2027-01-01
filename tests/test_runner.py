@@ -5,12 +5,14 @@ import pytest
 
 import sample_consensus.fitting.problem as fitting_problem_module
 from sample_consensus import (
+    ConsensusResult,
     EvaluatorParameters,
     ExhaustiveVerifier,
     Float64Array,
     IndexArray,
     IterativeRefitLocalOptimizer,
     LmedsEvaluatorParameters,
+    LocalOptimizer,
     LoPlusLocalOptimizer,
     MagsacEvaluatorParameters,
     MsacEvaluatorParameters,
@@ -28,6 +30,7 @@ from tests.line.residual_calculator import LineResidualCalculator
 from tests.line.scene import LineScene
 from tests.line.solutionless_solver import SolutionlessLineSolver
 from tests.line.solver import LineSolver
+from tests.line.unfittable_solver import UnfittableLineSolver
 from tests.line.warm_start_solver import WarmStartLineSolver
 
 CONFIGS: list[EvaluatorParameters] = [
@@ -411,3 +414,58 @@ def test_run_rejects_an_ordering_that_is_not_a_permutation(line_scene: LineScene
         _ = runner.run(line_scene.points, duplicated)
     with pytest.raises(ValueError, match="permutation"):
         _ = runner.run(line_scene.points, np.arange(count + 1, dtype=np.intp))
+
+
+def test_a_single_sample_in_batches_of_one_is_allowed(line_scene: LineScene) -> None:
+    result = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator=MsacEvaluatorParameters(threshold=1.5),
+        termination=TerminationCriterion(max_iterations=1),
+        batch_size=1,
+        initial_batch_size=1,
+        seed=0,
+    ).run(line_scene.points)
+    assert result.iteration_count == 1
+
+
+@pytest.mark.parametrize("failure", [None, np.full(3, np.nan)], ids=["none", "nan"])
+@pytest.mark.parametrize(
+    "optimizer",
+    [IterativeRefitLocalOptimizer(), LoPlusLocalOptimizer()],
+    ids=["iterative_refit", "lo_plus"],
+)
+def test_the_best_sampled_model_survives_when_every_refit_fails(
+    line_scene: LineScene, optimizer: LocalOptimizer, failure: Float64Array | None
+) -> None:
+    result = SACRunner(
+        solver=UnfittableLineSolver(failure=failure),
+        residual_calculator=LineResidualCalculator(),
+        evaluator=MsacEvaluatorParameters(threshold=1.5),
+        local_optimizer=optimizer,
+        final_optimizer=optimizer,
+        seed=0,
+    ).run(line_scene.points)
+    unrefined = SACRunner(
+        solver=LineSolver(),
+        residual_calculator=LineResidualCalculator(),
+        evaluator=MsacEvaluatorParameters(threshold=1.5),
+        local_optimizer=IterativeRefitLocalOptimizer(iterations=0),
+        final_optimizer=IterativeRefitLocalOptimizer(iterations=0),
+        seed=0,
+    ).run(line_scene.points)
+    assert np.all(np.isfinite(result.model))
+    assert line_scene.recall(result.is_inlier) > 0.8
+    if isinstance(optimizer, IterativeRefitLocalOptimizer):
+        np.testing.assert_array_equal(result.model, unrefined.model)
+
+
+def test_a_result_needs_one_residual_per_inlier_flag() -> None:
+    with pytest.raises(ValueError, match="must align"):
+        _ = ConsensusResult(
+            model=None,
+            is_inlier=np.ones(3, dtype=np.bool_),
+            residuals=np.zeros(2),
+            loss=0.0,
+            iteration_count=1,
+        )
